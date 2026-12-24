@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-ios-fix">
+  <link rel="stylesheet" href="layer.css?v=20261224-github-credit">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -31,9 +31,9 @@
       <button class="nav-terminal" type="button" data-open-terminal data-i18n="terminalNav">TERMINAL</button>
     </nav>
     <div class="header-controls">
-      <button class="creator-credit" id="discordCopyBtn" type="button" data-discord="yoruich11" title="Click to copy Discord username: yoruich11" aria-label="Copy Discord username yoruich11">
-        <span>BY</span> DELLTIXX <small id="discordHandle">@yoruich11</small>
-      </button>
+      <a class="creator-credit" href="https://github.com/Delltixx" target="_blank" rel="noopener noreferrer" aria-label="Open DELLTIXX on GitHub" title="GitHub: Delltixx">
+        <span>BY</span> DELLTIXX <small>GITHUB</small>
+      </a>
       <button class="audio-toggle" id="ambientToggle" type="button" aria-pressed="false" data-i18n="ambientOff">AMBIENT: OFF</button>
       <div class="language-picker" role="group" aria-label="Language">
         <button class="language-button" type="button" data-language="en" aria-pressed="true">EN</button>
@@ -2719,44 +2719,6 @@
       syncAmbientButton();
     });
     ambient.addEventListener("pause", syncAmbientButton);
-
-    var discordCopyBtn = document.getElementById("discordCopyBtn");
-    var discordHandleEl = document.getElementById("discordHandle");
-    var discordCopyTimer = 0;
-    if (discordCopyBtn && discordHandleEl) {
-      discordCopyBtn.addEventListener("click", function () {
-        var tag = discordCopyBtn.getAttribute("data-discord") || "yoruich11";
-        function markCopied() {
-          discordHandleEl.textContent = "COPIED: " + tag;
-          discordCopyBtn.classList.add("is-copied");
-          if (discordCopyTimer) window.clearTimeout(discordCopyTimer);
-          discordCopyTimer = window.setTimeout(function () {
-            discordHandleEl.textContent = "@" + tag;
-            discordCopyBtn.classList.remove("is-copied");
-            discordCopyTimer = 0;
-          }, 2200);
-        }
-        function fallbackCopy() {
-          try {
-            var ta = document.createElement("textarea");
-            ta.value = tag;
-            ta.setAttribute("readonly", "");
-            ta.style.position = "fixed";
-            ta.style.opacity = "0";
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand("copy");
-            document.body.removeChild(ta);
-          } catch (error) {}
-          markCopied();
-        }
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(tag).then(markCopied).catch(fallbackCopy);
-        } else {
-          fallbackCopy();
-        }
-      });
-    }
 
     try {
       var saved = localStorage.getItem("ultrakill-language");

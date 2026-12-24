@@ -199,21 +199,12 @@ body.is-booted::after {
 }
 
 .creator-credit {
-    padding: 0;
-    border: 0;
-    background: transparent;
     color: #a59a96;
-    font: inherit;
     font-size: 0.57rem;
     letter-spacing: 0.1em;
     white-space: nowrap;
     text-decoration: none;
-    cursor: pointer;
     transition: color 160ms ease;
-}
-
-.creator-credit.is-copied small {
-    color: #ff6258;
 }
 
 .creator-credit:hover,
