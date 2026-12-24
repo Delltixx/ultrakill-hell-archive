@@ -503,6 +503,13 @@ body.is-booted::after {
         linear-gradient(180deg, color-mix(in srgb, var(--record-top, #240c10) 42%, #070609) 0%, #060508 55%, #050407 100%);
 }
 
+.level-file__art:not(.has-entity) {
+    justify-content: center;
+    background-image:
+        radial-gradient(ellipse 85% 46% at 50% 50%, color-mix(in srgb, var(--record-glow, rgba(255, 77, 48, 0.42)) 46%, transparent), transparent 72%),
+        linear-gradient(180deg, color-mix(in srgb, var(--record-top, #240c10) 36%, #070609) 0%, #060508 55%, #050407 100%);
+}
+
 .level-file__sidebar {
     position: sticky;
     top: 20px;
