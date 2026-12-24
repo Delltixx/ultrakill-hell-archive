@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-player-volume">
+  <link rel="stylesheet" href="layer.css?v=20261224-level-art-v3">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -1648,12 +1648,25 @@
       var titleCopy = loc(record.story);
       var location = loc(record.location);
       if (!location) location = loc(layerLocations[record.layer]);
+      var recordTitle = loc(record.title);
       var art = record.art || ("level-file__art--layer-" + record.layer);
-      var artImage = record.image ? '<img class="level-file__image" src="' + safe(record.image) + '" alt="" aria-hidden="true" decoding="async">' : "";
+      var artBackdrop = record.image
+        ? '<div class="level-file__backdrop-wrap" aria-hidden="true"><img class="level-file__backdrop" src="' + safe(record.image) + '" alt="" decoding="async"></div>'
+        : "";
+      var artFrame = record.image
+        ? '<div class="level-file__frame"><img class="level-file__image" src="' + safe(record.image) + '" alt="' + safe(record.code + " " + recordTitle) + '" decoding="async"></div>'
+        : '<div class="level-file__frame level-file__frame--empty" aria-hidden="true"><span>' + safe(record.code) + '</span></div>';
+      var artMarkup =
+        '<div class="level-file__art ' + safe(art) + '">' +
+          artBackdrop +
+          '<div class="level-file__stage">' +
+            artFrame +
+            '<div class="level-file__caption"><span class="level-file__caption-code">' + safe(record.code) + '</span><span class="level-file__caption-label">VISUAL RECORD</span></div>' +
+          '</div>' +
+        '</div>';
       var songs = record.songs.length
         ? record.songs.map(trackRow).join("")
         : '<li class="level-soundtrack__track"><span class="level-soundtrack__detail"><span class="level-soundtrack__name">' + safe(tr("noAudio")) + '</span></span></li>';
-      var recordTitle = loc(record.title);
       var intel = levelIntel[record.code];
       var intelHtml = "";
       if (intel && (intel.weapons.length || intel.enemies.length)) {
@@ -1672,7 +1685,7 @@
       frame.innerHTML =
         '<div class="section-heading prelude-files__heading"><div><p class="section-kicker">' + safe(tr("record")) + ' // ' + safe(record.code) + '</p><h2 id="recordTitle">' + safe(tr("record")) + '</h2></div>' +
         '<button class="level-reader__close" type="button" data-close><span>' + safe(tr("close")) + '</span><span aria-hidden="true">×</span></button></div>' +
-        '<article class="level-file"><div class="level-file__art ' + safe(art) + '">' + artImage + '<span>' + safe(record.code + " // VISUAL RECORD") + '</span></div>' +
+        '<article class="level-file">' + artMarkup +
         '<div class="level-file__copy"><p class="level-file__code">' + safe(layerNames[record.layer][language]) + ' // ' + safe(record.code) + '</p>' +
         '<h3>' + safe(record.code + " // " + recordTitle) + '</h3><dl class="level-file__facts">' +
         '<div><dt>' + safe(tr("location")) + '</dt><dd>' + safe(location) + '</dd></div>' +
