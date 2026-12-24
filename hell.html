@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-gabriel-bust">
+  <link rel="stylesheet" href="layer.css?v=20261224-brutalist-layers">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -1563,9 +1563,6 @@
 
     function layerCard(layer) {
       var title = layerTitle(layer);
-      var kicker = layer.id === 0
-        ? tr("entry")
-        : tr("layer") + " " + String(layer.id).padStart(2, "0") + " // " + tr(layer.group);
       var codes = layer.codes.map(function (code) {
         var image = levelImages[code];
         var rec = levelsByCode[code];
@@ -1584,33 +1581,33 @@
       var levelsBody = layer.locked
         ? '<p class="levels-label">' + safe(tr("unavailable")) + '</p>'
         : '<p class="levels-label">' + safe(tr("levels")) + '</p><ul class="level-codes">' + codes + '</ul>' + layerWeaponsMarkup(layer) + testamentBtnHtml;
-      var statusMark = layer.locked ? '<span class="art-status">' + safe(tr("sealed")) + '</span>' : "";
       var wList = layerWeaponsData[layer.id];
-      var pillsHtml = "";
-      if (!layer.locked) {
-        pillsHtml = '<span class="art-pill">' + safe(tr("lvlBadge") + ": " + layer.codes.length) + '</span>';
-        if (wList && wList.length) {
-          pillsHtml += '<span class="art-pill art-pill--weapons">' + safe(tr("wpnBadge") + ": " + wList.length) + '</span>';
-        }
+      var metaParts = [layer.id === 0 ? tr("prelude") : tr(layer.group)];
+      if (layer.locked) {
+        metaParts.push(tr("sealed"));
+      } else {
+        metaParts.push(layer.codes.length + " " + tr("lvlBadge"));
+        if (wList && wList.length) metaParts.push(wList.length + " " + tr("wpnBadge"));
       }
       var numCode = String(layer.id).padStart(2, "0");
-      var artFooter = '<span class="art-footer">' +
-        '<span class="art-pills">' + pillsHtml + '</span>' +
-        '<span class="art-coordinate">00° ' + (layer.id * 12) + '\' / 00″</span>' +
-      '</span>';
       var bannerFile = layerBanners[layer.slug];
       var bannerImg = bannerFile
         ? '<img class="layer-card__banner" src="' + safe(bannerFile) + '" alt="" aria-hidden="true" decoding="async" draggable="false" loading="' + (layer.id === 0 ? "eager" : "lazy") + '"' + (layer.id === 0 ? ' fetchpriority="high"' : ' fetchpriority="low"') + '>'
         : "";
       return '<article class="layer-card layer-card--' + layer.slug + ' scroll-reveal" data-layer-slug="' + layer.slug + '">' +
         '<button class="layer-card__face" type="button" aria-expanded="false" aria-controls="levels-' + layer.slug + '">' +
-        '<span class="layer-card__art">' + bannerImg + '</span>' +
-        '<span class="layer-card__hud"><span class="art-code">ARCHIVE ' + numCode + '</span>' + artFooter + '</span>' +
-        statusMark +
-        '<span class="layer-card__caption"><span class="layer-card__kicker">' + safe(kicker) + '</span>' +
-        '<span class="layer-card__title">' + safe(title) + '</span><span class="layer-card__open" aria-hidden="true">+</span></span></button>' +
+          '<span class="layer-card__art">' + bannerImg + '</span>' +
+          '<span class="layer-card__num">' + numCode + '</span>' +
+          '<span class="layer-card__main">' +
+            '<span class="layer-card__title">' + safe(title) + '</span>' +
+            '<span class="layer-card__meta">' + safe(metaParts.join("  /  ")) + '</span>' +
+          '</span>' +
+          '<span class="layer-card__open" aria-hidden="true">+</span>' +
+        '</button>' +
         '<div class="layer-card__levels" id="levels-' + layer.slug + '" aria-hidden="true" inert>' +
-        '<div class="layer-card__levels-inner">' + levelsBody + '</div></div></article>';
+          '<div class="layer-card__levels-inner">' + levelsBody + '</div>' +
+        '</div>' +
+      '</article>';
     }
 
     function hydrateCardImages(card) {
@@ -1648,16 +1645,13 @@
     function comingSoonCard() {
       return '<article class="layer-card layer-card--treachery scroll-reveal" data-layer-slug="treachery" aria-label="Act III coming soon">' +
         '<div class="layer-card__face layer-card__face--static">' +
-          '<div class="layer-card__art"></div>' +
-          '<div class="layer-card__hud">' +
-            '<span class="art-code">ACT III // GODFIST SUICIDE</span>' +
-            '<span class="art-coordinate">ARCHIVE 03 / SEALED</span>' +
-          '</div>' +
-          '<span class="art-status">' + safe(tr("sealed")) + '</span>' +
-          '<div class="layer-card__caption">' +
-            '<span class="layer-card__kicker">ARCHIVE STATUS</span>' +
+          '<span class="layer-card__art"></span>' +
+          '<span class="layer-card__num">--</span>' +
+          '<span class="layer-card__main">' +
             '<span class="layer-card__title">COMING SOON</span>' +
-          '</div>' +
+            '<span class="layer-card__meta">' + safe("ACT III // GODFIST SUICIDE  /  " + tr("sealed")) + '</span>' +
+          '</span>' +
+          '<span class="layer-card__open layer-card__open--locked" aria-hidden="true">—</span>' +
         '</div>' +
       '</article>';
     }
