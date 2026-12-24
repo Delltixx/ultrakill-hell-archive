@@ -3131,7 +3131,44 @@
       eyeBuf.height = EYE_H;
       var ectx = eyeBuf.getContext("2d");
 
-      // Pre-rendered static orbital skin + blur(26px) brow/socket/cheek shadow (eliminates per-frame heavy blur)
+      function fillSoftEllipse(c, x, y, rx, ry, rot, stops) {
+        c.save();
+        c.translate(x, y);
+        if (rot) c.rotate(rot);
+        c.scale(rx, ry);
+        var g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+        for (var i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(0, 0, 1, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function strokeSoft(c, traceFn, r, g, b, targetAlpha, coreWidth, spread, passes) {
+        c.save();
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        var n = passes || 12;
+        var sumW = 0;
+        for (var k = 0; k < n; k++) {
+          var tk = k / Math.max(1, n - 1);
+          sumW += 0.10 + 0.90 * tk * tk;
+        }
+        for (var i = 0; i < n; i++) {
+          var t = i / Math.max(1, n - 1);
+          var w = coreWidth * 0.45 + (1 - t) * spread;
+          var wt = 0.10 + 0.90 * t * t;
+          var a = targetAlpha * 1.18 * (wt / sumW);
+          c.strokeStyle = "rgba(" + r + "," + g + "," + b + "," + Math.min(1, a).toFixed(4) + ")";
+          c.lineWidth = Math.max(1, w);
+          traceFn(c);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Pre-rendered static orbital skin + smooth elliptical radial brow/socket/cheek shadows (zero ctx.filter)
       var baseSkinBuf = document.createElement("canvas");
       baseSkinBuf.width = EYE_W;
       baseSkinBuf.height = EYE_H;
@@ -3151,61 +3188,26 @@
         bctx.fillStyle = baseGrad;
         bctx.fillRect(0, 0, EYE_W, EYE_H);
 
-        // Soft radial gradients only (zero ctx.filter dependency — identical on iOS Safari & Desktop)
-        var browG = bctx.createRadialGradient(bcx + brx * 0.04, bcy - bry * 2.15, brx * 0.14, bcx, bcy - bry * 2.0, brx * 1.48);
-        browG.addColorStop(0.0, "rgba(255, 42, 36, 0.68)");
-        browG.addColorStop(0.42, "rgba(205, 8, 12, 0.32)");
-        browG.addColorStop(0.76, "rgba(120, 0, 6, 0.08)");
-        browG.addColorStop(1.0, "rgba(255, 0, 0, 0)");
-        bctx.fillStyle = browG;
-        bctx.beginPath();
-        bctx.ellipse(bcx, bcy - bry * 2.0, brx * 1.42, bry * 1.85, -0.04, 0, Math.PI * 2);
-        bctx.fill();
+        fillSoftEllipse(bctx, bcx + brx * 0.02, bcy - bry * 2.05, brx * 1.55, bry * 2.15, -0.04, [
+          [0.0, "rgba(255,42,36,0.68)"],
+          [0.42, "rgba(205,8,12,0.32)"],
+          [0.75, "rgba(120,0,6,0.08)"],
+          [1.0, "rgba(255,0,0,0)"]
+        ]);
 
-        var sockY = bcy - bry * 0.14;
-        var sockG = bctx.createRadialGradient(bcx, sockY, brx * 0.22, bcx, sockY, brx * 1.52);
-        sockG.addColorStop(0.0, "rgba(18, 0, 2, 0.78)");
-        sockG.addColorStop(0.48, "rgba(18, 0, 2, 0.40)");
-        sockG.addColorStop(0.80, "rgba(18, 0, 2, 0.12)");
-        sockG.addColorStop(1.0, "rgba(18, 0, 2, 0)");
-        bctx.fillStyle = sockG;
-        bctx.beginPath();
-        bctx.ellipse(bcx, sockY, brx * 1.42, bry * 1.72, 0, 0, Math.PI * 2);
-        bctx.fill();
+        fillSoftEllipse(bctx, bcx, bcy - bry * 0.12, brx * 1.52, bry * 2.15, 0, [
+          [0.0, "rgba(18,0,2,0.78)"],
+          [0.45, "rgba(18,0,2,0.40)"],
+          [0.78, "rgba(18,0,2,0.10)"],
+          [1.0, "rgba(18,0,2,0)"]
+        ]);
 
-        var chx = bcx + brx * 1.15;
-        var chy = bcy + bry * 1.55;
-        var chG = bctx.createRadialGradient(chx, chy, 0, chx, chy, brx * 1.18);
-        chG.addColorStop(0.0, "rgba(10, 0, 2, 0.54)");
-        chG.addColorStop(0.48, "rgba(10, 0, 2, 0.22)");
-        chG.addColorStop(1.0, "rgba(10, 0, 2, 0)");
-        bctx.save();
-        bctx.translate(chx, chy);
-        bctx.rotate(0.35);
-        bctx.scale(0.85, 1.45);
-        bctx.fillStyle = chG;
-        bctx.beginPath();
-        bctx.arc(0, 0, brx * 1.05, 0, Math.PI * 2);
-        bctx.fill();
-        bctx.restore();
+        fillSoftEllipse(bctx, bcx + brx * 1.15, bcy + bry * 1.55, brx * 0.98, bry * 2.55, 0.35, [
+          [0.0, "rgba(10,0,2,0.54)"],
+          [0.48, "rgba(10,0,2,0.20)"],
+          [1.0, "rgba(10,0,2,0)"]
+        ]);
       }());
-
-      function strokeSoft(c, traceFn, r, g, b, alpha, width, passes) {
-        c.save();
-        c.lineCap = "round";
-        c.lineJoin = "round";
-        var n = passes || 5;
-        for (var i = 0; i < n; i++) {
-          var f = i / Math.max(1, n - 1);
-          var w = width * (2.35 - f * 1.65);
-          var a = alpha * (0.14 + f * f * 0.28);
-          c.strokeStyle = "rgba(" + r + "," + g + "," + b + "," + a.toFixed(3) + ")";
-          c.lineWidth = Math.max(1, w);
-          traceFn(c);
-          c.stroke();
-        }
-        c.restore();
-      }
 
       // Higher-res offscreen 2D metaball scalar field canvas
       var MB_W = 260;
@@ -3542,17 +3544,11 @@
           c.save();
           c.globalCompositeOperation = "screen";
           var caustA = (0.30 + beatVal * 0.10) * smoothstep(0.14, 0.42, depthAmt);
-          var caustG = c.createRadialGradient(
-            eyeX + domeR * 0.30 - cShiftX * 0.4, eyeY + domeR * 0.32 + cShiftY * 0.4, domeR * 0.04,
-            eyeX + domeR * 0.22 - cShiftX * 0.4, eyeY + domeR * 0.24 + cShiftY * 0.4, domeR * 0.86
-          );
-          caustG.addColorStop(0.0, "rgba(255, 58, 44, " + caustA.toFixed(3) + ")");
-          caustG.addColorStop(0.5, "rgba(200, 10, 14, " + (caustA * 0.42).toFixed(3) + ")");
-          caustG.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-          c.fillStyle = caustG;
-          c.beginPath();
-          c.ellipse(eyeX + domeR * 0.24 - cShiftX * 0.4, eyeY + domeR * 0.26 + cShiftY * 0.4, domeR * 0.72, domeR * 0.54, -0.5, 0, Math.PI * 2);
-          c.fill();
+          fillSoftEllipse(c, eyeX + domeR * 0.24 - cShiftX * 0.4, eyeY + domeR * 0.26 + cShiftY * 0.4, domeR * 0.78, domeR * 0.58, -0.5, [
+            [0.0, "rgba(255,58,44," + caustA.toFixed(3) + ")"],
+            [0.5, "rgba(200,10,14," + (caustA * 0.42).toFixed(3) + ")"],
+            [1.0, "rgba(0,0,0,0)"]
+          ]);
           c.restore();
         }
 
@@ -3560,26 +3556,20 @@
         var specY = cy - ry * 0.24 + gy * ry * 0.16 - cShiftY * 0.5;
         c.save();
         c.globalCompositeOperation = "screen";
-        var topGlow = c.createRadialGradient(specX, specY, 0, specX, specY, rx * 0.34);
-        topGlow.addColorStop(0.0, "rgba(255, 110, 96, 0.38)");
-        topGlow.addColorStop(0.36, "rgba(255, 42, 36, 0.16)");
-        topGlow.addColorStop(0.72, "rgba(220, 22, 22, 0.04)");
-        topGlow.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-        c.fillStyle = topGlow;
-        c.beginPath();
-        c.ellipse(specX, specY, rx * 0.32, ry * 0.42, -0.35 + cWave * 0.08 * Math.sin(timeVal * 1.6), 0, Math.PI * 2);
-        c.fill();
+        fillSoftEllipse(c, specX, specY, rx * 0.34, ry * 0.44, -0.35 + cWave * 0.08 * Math.sin(timeVal * 1.6), [
+          [0.0, "rgba(255,110,96,0.38)"],
+          [0.36, "rgba(255,42,36,0.16)"],
+          [0.72, "rgba(220,22,22,0.04)"],
+          [1.0, "rgba(0,0,0,0)"]
+        ]);
 
         var subX = eyeX + rx * 0.24 - cShiftX * 0.55;
         var subY = eyeY + ry * 0.22 + cShiftY * 0.55;
-        var subGlow = c.createRadialGradient(subX, subY, 0, subX, subY, rx * 0.28);
-        subGlow.addColorStop(0.0, "rgba(255, 86, 74, 0.26)");
-        subGlow.addColorStop(0.50, "rgba(220, 20, 20, 0.09)");
-        subGlow.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-        c.fillStyle = subGlow;
-        c.beginPath();
-        c.ellipse(subX, subY, rx * 0.22, ry * 0.38, 0.28 - cWave * 0.08 * Math.cos(timeVal * 1.4), 0, Math.PI * 2);
-        c.fill();
+        fillSoftEllipse(c, subX, subY, rx * 0.24, ry * 0.40, 0.28 - cWave * 0.08 * Math.cos(timeVal * 1.4), [
+          [0.0, "rgba(255,86,74,0.26)"],
+          [0.50, "rgba(220,20,20,0.09)"],
+          [1.0, "rgba(0,0,0,0)"]
+        ]);
         c.restore();
 
         c.save();
@@ -3588,17 +3578,13 @@
           cc.beginPath();
           cc.moveTo(cx - rx * 0.72, cy + ry * 0.54);
           cc.quadraticCurveTo(cx + rx * 0.04, cy + ry * 0.88, cx + rx * 0.78, cy + ry * 0.44);
-        }, 255, 76, 66, 0.30, Math.max(3, ry * 0.10), 4);
+        }, 255, 76, 66, 0.30, Math.max(3, ry * 0.08), Math.max(8, ry * 0.22), 6);
 
-        // Gentle inner rose-red wet sheen pass (soft feathered radial gradient, zero ctx.filter)
-        var wetSheen = c.createRadialGradient(eyeX - rx * 0.08, eyeY - ry * 0.12, 0, eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.25);
-        wetSheen.addColorStop(0.0, "rgba(255, 92, 82, 0.20)");
-        wetSheen.addColorStop(0.55, "rgba(255, 64, 58, 0.07)");
-        wetSheen.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-        c.fillStyle = wetSheen;
-        c.beginPath();
-        c.ellipse(eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.23, ry * 0.28, -0.22, 0, Math.PI * 2);
-        c.fill();
+        fillSoftEllipse(c, eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.25, ry * 0.30, -0.22, [
+          [0.0, "rgba(255,92,82,0.20)"],
+          [0.55, "rgba(255,64,58,0.07)"],
+          [1.0, "rgba(0,0,0,0)"]
+        ]);
         c.restore();
       }
 
@@ -3629,19 +3615,19 @@
           cc.beginPath();
           cc.moveTo(cx - rx * 0.92, cy + ry * 0.14);
           cc.bezierCurveTo(cx - rx * 0.54 + crShiftX, cy - ry * 1.50 + crShiftY, cx + rx * 0.52 + crShiftX, cy - ry * 1.56 + crShiftY, cx + rx * 1.12, cy - ry * 0.04);
-        }, 20, 0, 2, 0.72, Math.max(11, ry * 0.30), 6);
+        }, 20, 0, 2, 0.78, Math.max(9, ry * 0.24), Math.max(24, ry * 0.72), 12);
 
         strokeSoft(ectx, function (cc) {
           cc.beginPath();
           cc.moveTo(cx - rx * 0.74, cy + ry * 0.96);
           cc.quadraticCurveTo(cx + rx * 0.04, cy + ry * 1.26 + crShiftY * 0.35, cx + rx * 0.84, cy + ry * 0.70);
-        }, 255, 58, 48, 0.24, Math.max(6, ry * 0.17), 4);
+        }, 255, 58, 48, 0.24, Math.max(5, ry * 0.14), Math.max(14, ry * 0.42), 8);
 
         strokeSoft(ectx, function (cc) {
           cc.beginPath();
           cc.moveTo(cx - rx * 0.80, cy + ry * 1.18);
           cc.quadraticCurveTo(cx + rx * 0.06, cy + ry * 1.54, cx + rx * 0.94, cy + ry * 0.88);
-        }, 32, 0, 2, 0.42, Math.max(8, ry * 0.24), 4);
+        }, 32, 0, 2, 0.44, Math.max(7, ry * 0.20), Math.max(18, ry * 0.52), 8);
 
         // 4. Clipped eyeball interior
         ectx.save();
@@ -3699,7 +3685,7 @@
         // 5. Soft layered dark lash-line rim (zero ctx.filter)
         strokeSoft(ectx, function (cc) {
           traceHumanEye(cc, cx, cy, rx, ry, curLidShiftX, curLidShiftY);
-        }, 14, 0, 1, 0.84, Math.max(7.5, ry * 0.19), 5);
+        }, 14, 0, 1, 0.86, Math.max(6, ry * 0.15), Math.max(12, ry * 0.34), 10);
 
         // 6. Subtle analog film grain
         if (grainPattern) {
