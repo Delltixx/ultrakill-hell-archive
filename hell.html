@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-level-art-v3">
+  <link rel="stylesheet" href="layer.css?v=20261224-level-art-v1">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -1650,16 +1650,13 @@
       if (!location) location = loc(layerLocations[record.layer]);
       var recordTitle = loc(record.title);
       var art = record.art || ("level-file__art--layer-" + record.layer);
-      var artBackdrop = record.image
-        ? '<div class="level-file__backdrop-wrap" aria-hidden="true"><img class="level-file__backdrop" src="' + safe(record.image) + '" alt="" decoding="async"></div>'
-        : "";
       var artFrame = record.image
         ? '<div class="level-file__frame"><img class="level-file__image" src="' + safe(record.image) + '" alt="' + safe(record.code + " " + recordTitle) + '" decoding="async"></div>'
         : '<div class="level-file__frame level-file__frame--empty" aria-hidden="true"><span>' + safe(record.code) + '</span></div>';
       var artMarkup =
         '<div class="level-file__art ' + safe(art) + '">' +
-          artBackdrop +
           '<div class="level-file__stage">' +
+            '<div class="level-file__monitor-bar" aria-hidden="true"><span class="level-file__led"></span><span>FEED // ' + safe(record.code) + '</span><span class="level-file__aspect">4:3</span></div>' +
             artFrame +
             '<div class="level-file__caption"><span class="level-file__caption-code">' + safe(record.code) + '</span><span class="level-file__caption-label">VISUAL RECORD</span></div>' +
           '</div>' +
