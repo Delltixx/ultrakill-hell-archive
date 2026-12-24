@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-brutalist-layers">
+  <link rel="stylesheet" href="layer.css?v=20261224-split-window">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -200,7 +200,8 @@
         testamentBtn: "OPEN TESTAMENT", termDataBtn: "OPEN TERMINAL DATA",
         testamentTag: "GOD'S TESTAMENT", termDataTag: "PRIME TERMINAL",
         testamentSkip: "SHOW ALL", testamentClose: "EXIT",
-        volume: "VOLUME", mute: "Mute", unmute: "Unmute"
+        volume: "VOLUME", mute: "Mute", unmute: "Unmute",
+        selectLayerHint: "HOVER TO PREVIEW · CLICK TO OPEN", openLayerHint: "CLICK TO EXPOSE LEVELS"
       },
       ru: {
         nav: "АРХИВ СПУСКА", ambientOff: "ЗВУК: ВЫКЛ.", ambientOn: "ЗВУК: ВКЛ.",
@@ -242,7 +243,8 @@
         testamentBtn: "ОТКРЫТЬ ТЕСТАМЕНТ", termDataBtn: "ОТКРЫТЬ ДАННЫЕ ТЕРМИНАЛА",
         testamentTag: "ТЕСТАМЕНТ БОГА", termDataTag: "ПРАЙМ-ТЕРМИНАЛ",
         testamentSkip: "ВСЁ СРАЗУ", testamentClose: "ВЫХОД",
-        volume: "ГРОМКОСТЬ", mute: "Выключить звук", unmute: "Включить звук"
+        volume: "ГРОМКОСТЬ", mute: "Выключить звук", unmute: "Включить звук",
+        selectLayerHint: "НАВЕДИ ДЛЯ ПРЕВЬЮ · КЛИКНИ ЧТОБЫ ОТКРЫТЬ", openLayerHint: "НАЖМИ ЧТОБЫ ОТКРЫТЬ УРОВНИ"
       },
       uk: {
         nav: "АРХІВ СПУСКУ", ambientOff: "ЗВУК: ВИМК.", ambientOn: "ЗВУК: УВІМК.",
@@ -284,7 +286,8 @@
         testamentBtn: "ВІДКРИТИ ТЕСТАМЕНТ", termDataBtn: "ВІДКРИТИ ДАНІ ТЕРМІНАЛУ",
         testamentTag: "ТЕСТАМЕНТ БОГА", termDataTag: "ПРАЙМ-ТЕРМІНАЛ",
         testamentSkip: "ВСЕ ОДРАЗУ", testamentClose: "ВИХІД",
-        volume: "ГУЧНІСТЬ", mute: "Вимкнути звук", unmute: "Увімкнути звук"
+        volume: "ГУЧНІСТЬ", mute: "Вимкнути звук", unmute: "Увімкнути звук",
+        selectLayerHint: "НАВЕДИ ДЛЯ ПРЕВ'Ю · КЛІКНИ ЩОБ ВІДКРИТИ", openLayerHint: "НАТИСНИ ЩОБ ВІДКРИТИ РІВНІ"
       },
       pl: {
         nav: "INDEKS ZEJŚCIA", ambientOff: "DŹWIĘK: WYŁ.", ambientOn: "DŹWIĘK: WŁ.",
@@ -326,7 +329,8 @@
         testamentBtn: "OTWÓRZ TESTAMENT", termDataBtn: "OTWÓRZ DANE TERMINALU",
         testamentTag: "TESTAMENT BOGA", termDataTag: "TERMINAL PRIME",
         testamentSkip: "CAŁOŚĆ", testamentClose: "WYJŚCIE",
-        volume: "GŁOŚNOŚĆ", mute: "Wycisz", unmute: "Włącz dźwięk"
+        volume: "GŁOŚNOŚĆ", mute: "Wycisz", unmute: "Włącz dźwięk",
+        selectLayerHint: "NAJEDŹ BY ZOBACZYĆ · KLIKNIJ BY OTWORZYĆ", openLayerHint: "KLIKNIJ BY ODSŁONIĆ POZIOMY"
       }
     };
 
@@ -1561,8 +1565,36 @@
       '</div>';
     }
 
-    function layerCard(layer) {
-      var title = layerTitle(layer);
+    var selectedLayerSlug = "";
+    var hoveredLayerSlug = "";
+    var splitEyeDepth = null;
+    var lastSplitIsMobile = null;
+    var layersBySlug = {};
+    layers.forEach(function (l) { layersBySlug[l.slug] = l; });
+    var LAYER_EYE_DEPTHS = { 0: 0.18, 1: 0.32, 2: 0.46, 3: 0.60, 4: 0.74, 5: 0.87, 6: 1.00 };
+
+    function syncSplitEyeDepth() {
+      var activeSlug = selectedLayerSlug || hoveredLayerSlug;
+      if (activeSlug && layersBySlug[activeSlug] && LAYER_EYE_DEPTHS.hasOwnProperty(layersBySlug[activeSlug].id)) {
+        splitEyeDepth = LAYER_EYE_DEPTHS[layersBySlug[activeSlug].id];
+      } else {
+        splitEyeDepth = null;
+      }
+    }
+
+    function layerMetaText(layer) {
+      var wList = layerWeaponsData[layer.id];
+      var parts = [layer.id === 0 ? tr("prelude") : tr(layer.group)];
+      if (layer.locked) {
+        parts.push(tr("sealed"));
+      } else {
+        parts.push(layer.codes.length + " " + tr("lvlBadge"));
+        if (wList && wList.length) parts.push(wList.length + " " + tr("wpnBadge"));
+      }
+      return parts.join("  /  ");
+    }
+
+    function layerLevelsBodyMarkup(layer) {
       var codes = layer.codes.map(function (code) {
         var image = levelImages[code];
         var rec = levelsByCode[code];
@@ -1578,41 +1610,172 @@
       }).join("");
       var testamentCode = layer.codes.find(function (c) { return !!testamentData[c]; });
       var testamentBtnHtml = testamentCode ? testamentTriggerMarkup(testamentCode) : "";
-      var levelsBody = layer.locked
+      return layer.locked
         ? '<p class="levels-label">' + safe(tr("unavailable")) + '</p>'
         : '<p class="levels-label">' + safe(tr("levels")) + '</p><ul class="level-codes">' + codes + '</ul>' + layerWeaponsMarkup(layer) + testamentBtnHtml;
-      var wList = layerWeaponsData[layer.id];
-      var metaParts = [layer.id === 0 ? tr("prelude") : tr(layer.group)];
-      if (layer.locked) {
-        metaParts.push(tr("sealed"));
-      } else {
-        metaParts.push(layer.codes.length + " " + tr("lvlBadge"));
-        if (wList && wList.length) metaParts.push(wList.length + " " + tr("wpnBadge"));
+    }
+
+    function layerNavGroupLabel(group) {
+      if (group === "prelude") return { kicker: tr("prelude"), range: "00" };
+      if (group === "act1") return { kicker: tr("act1") + " // " + tr("act1Name"), range: "01—03" };
+      if (group === "act2") return { kicker: tr("act2") + " // " + tr("act2Name"), range: "04—06" };
+      return { kicker: tr("act3") + " // " + tr("act3Name"), range: "07—09" };
+    }
+
+    function layerNavRow(layer) {
+      var title = layerTitle(layer);
+      var numCode = String(layer.id).padStart(2, "0");
+      var countText = layer.locked ? "—" : String(layer.codes.length).padStart(2, "0");
+      return '<div class="layer-nav-item layer-card--' + layer.slug + '" data-layer-slug="' + layer.slug + '">' +
+        '<button class="layer-nav-btn" type="button" data-split-layer="' + layer.slug + '" aria-expanded="false">' +
+          '<span class="layer-nav-num">' + numCode + '</span>' +
+          '<span class="layer-nav-title">' + safe(title) + '</span>' +
+          '<span class="layer-nav-count">' + countText + '</span>' +
+        '</button>' +
+        '<div class="layer-mobile-drawer" data-mobile-drawer="' + layer.slug + '" aria-hidden="true" inert></div>' +
+      '</div>';
+    }
+
+    function comingSoonNavRow() {
+      return '<div class="layer-nav-item layer-card--treachery is-locked-row" data-layer-slug="treachery">' +
+        '<div class="layer-nav-btn layer-nav-btn--static" aria-label="Act III coming soon">' +
+          '<span class="layer-nav-num">--</span>' +
+          '<span class="layer-nav-title">COMING SOON</span>' +
+          '<span class="layer-nav-count">—</span>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function layerInspectorMarkup(layer, isLockedOpen) {
+      if (!layer) {
+        return '<div class="layer-inspector__idle"><span>' + safe(tr("selectLayerHint")) + '</span></div>';
       }
+      var title = layerTitle(layer);
       var numCode = String(layer.id).padStart(2, "0");
       var bannerFile = layerBanners[layer.slug];
       var bannerImg = bannerFile
-        ? '<img class="layer-card__banner" src="' + safe(bannerFile) + '" alt="" aria-hidden="true" decoding="async" draggable="false" loading="' + (layer.id === 0 ? "eager" : "lazy") + '"' + (layer.id === 0 ? ' fetchpriority="high"' : ' fetchpriority="low"') + '>'
-        : "";
-      return '<article class="layer-card layer-card--' + layer.slug + ' scroll-reveal" data-layer-slug="' + layer.slug + '">' +
-        '<button class="layer-card__face" type="button" aria-expanded="false" aria-controls="levels-' + layer.slug + '">' +
-          '<span class="layer-card__art">' + bannerImg + '</span>' +
-          '<span class="layer-card__num">' + numCode + '</span>' +
-          '<span class="layer-card__main">' +
-            '<span class="layer-card__title">' + safe(title) + '</span>' +
-            '<span class="layer-card__meta">' + safe(metaParts.join("  /  ")) + '</span>' +
-          '</span>' +
-          '<span class="layer-card__open" aria-hidden="true">+</span>' +
-        '</button>' +
-        '<div class="layer-card__levels" id="levels-' + layer.slug + '" aria-hidden="true" inert>' +
-          '<div class="layer-card__levels-inner">' + levelsBody + '</div>' +
+        ? '<img class="layer-preview__img" src="' + safe(bannerFile) + '" alt="" aria-hidden="true" decoding="async" draggable="false">'
+        : '';
+      var metaText = layerMetaText(layer);
+      if (!isLockedOpen) {
+        return '<div class="layer-preview">' +
+          '<div class="layer-preview__bar">' +
+            '<span class="layer-preview__led" aria-hidden="true"></span>' +
+            '<span>' + safe(numCode + " // " + title) + '</span>' +
+            '<span class="layer-preview__count">' + safe(layer.codes.length + " " + tr("lvlBadge")) + '</span>' +
+          '</div>' +
+          '<div class="layer-preview__frame">' + bannerImg + '</div>' +
+          '<div class="layer-preview__foot">' +
+            '<span>' + safe(metaText) + '</span>' +
+            '<span class="layer-preview__cta">' + safe(tr("openLayerHint")) + ' ▸</span>' +
+          '</div>' +
+        '</div>';
+      }
+      return '<div class="layer-drawer">' +
+        '<div class="layer-drawer__banner">' +
+          bannerImg +
+          '<div class="layer-drawer__head">' +
+            '<div class="layer-drawer__title-group">' +
+              '<span class="layer-drawer__kicker">' + safe(numCode + " // " + (layer.id === 0 ? tr("entry") : tr(layer.group))) + '</span>' +
+              '<h3 class="layer-drawer__title">' + safe(title) + '</h3>' +
+              '<span class="layer-drawer__meta">' + safe(metaText) + '</span>' +
+            '</div>' +
+            '<button class="layer-drawer__close" type="button" data-close-inspector aria-label="' + safe(tr("close")) + '">×</button>' +
+          '</div>' +
         '</div>' +
-      '</article>';
+        '<div class="layer-drawer__body">' + layerLevelsBodyMarkup(layer) + '</div>' +
+      '</div>';
+    }
+
+    function renderSplitInspector(openWeaponsKeep) {
+      var inspector = stack.querySelector("#layerInspector");
+      var isMobile = window.innerWidth < 960;
+      lastSplitIsMobile = isMobile;
+      var activeSlug = selectedLayerSlug || (!isMobile ? hoveredLayerSlug : "");
+      var targetLayer = activeSlug ? layersBySlug[activeSlug] : null;
+
+      stack.querySelectorAll(".layer-nav-item[data-layer-slug]").forEach(function (item) {
+        var slug = item.getAttribute("data-layer-slug");
+        var isSel = Boolean(selectedLayerSlug) && slug === selectedLayerSlug;
+        var isPrev = !selectedLayerSlug && !isMobile && Boolean(hoveredLayerSlug) && slug === hoveredLayerSlug;
+        item.classList.toggle("is-selected", isSel);
+        item.classList.toggle("is-preview", isPrev);
+        var btn = item.querySelector("[data-split-layer]");
+        if (btn) btn.setAttribute("aria-expanded", String(isSel));
+      });
+
+      if (isMobile) {
+        if (inspector) {
+          inspector.innerHTML = "";
+          inspector.className = "layer-inspector is-idle";
+          inspector.removeAttribute("data-layer-slug");
+        }
+        stack.querySelectorAll("[data-mobile-drawer]").forEach(function (drawer) {
+          var slug = drawer.getAttribute("data-mobile-drawer");
+          if (slug === selectedLayerSlug && layersBySlug[slug]) {
+            drawer.classList.add("is-open");
+            drawer.setAttribute("aria-hidden", "false");
+            drawer.inert = false;
+            drawer.innerHTML = layerLevelsBodyMarkup(layersBySlug[slug]);
+            hydrateCardImages(drawer);
+            if (openWeaponsKeep && openWeaponsKeep.length) {
+              openWeaponsKeep.forEach(function (ws) {
+                var sub = drawer.querySelector('.layer-weapons[data-layer-weapons="' + ws + '"]');
+                if (!sub) return;
+                sub.classList.add("is-open");
+                var wt = sub.querySelector(".layer-weapons__face");
+                var wb = sub.querySelector(".layer-weapons__body");
+                if (wt) wt.setAttribute("aria-expanded", "true");
+                if (wb) { wb.setAttribute("aria-hidden", "false"); wb.inert = false; }
+              });
+            }
+          } else {
+            drawer.classList.remove("is-open");
+            drawer.setAttribute("aria-hidden", "true");
+            drawer.inert = true;
+            drawer.innerHTML = "";
+          }
+        });
+      } else {
+        stack.querySelectorAll("[data-mobile-drawer]").forEach(function (drawer) {
+          drawer.classList.remove("is-open");
+          drawer.setAttribute("aria-hidden", "true");
+          drawer.inert = true;
+          drawer.innerHTML = "";
+        });
+        if (inspector) {
+          var openW = openWeaponsKeep || Array.prototype.map.call(
+            inspector.querySelectorAll(".layer-weapons.is-open[data-layer-weapons]"),
+            function (el) { return el.getAttribute("data-layer-weapons"); }
+          );
+          var prevSlug = inspector.getAttribute("data-layer-slug") || "";
+          inspector.className = "layer-inspector" +
+            (targetLayer ? " layer-card--" + targetLayer.slug : "") +
+            (selectedLayerSlug ? " is-locked" : (hoveredLayerSlug ? " is-previewing" : " is-idle"));
+          if (targetLayer) inspector.setAttribute("data-layer-slug", targetLayer.slug);
+          else inspector.removeAttribute("data-layer-slug");
+          inspector.innerHTML = layerInspectorMarkup(targetLayer, Boolean(selectedLayerSlug && targetLayer));
+          if (selectedLayerSlug && targetLayer) {
+            hydrateCardImages(inspector);
+            if (prevSlug === targetLayer.slug && openW.length) {
+              openW.forEach(function (ws) {
+                var sub = inspector.querySelector('.layer-weapons[data-layer-weapons="' + ws + '"]');
+                if (!sub) return;
+                sub.classList.add("is-open");
+                var wt = sub.querySelector(".layer-weapons__face");
+                var wb = sub.querySelector(".layer-weapons__body");
+                if (wt) wt.setAttribute("aria-expanded", "true");
+                if (wb) { wb.setAttribute("aria-hidden", "false"); wb.inert = false; }
+              });
+            }
+          }
+        }
+      }
+      syncSplitEyeDepth();
     }
 
     function hydrateCardImages(card) {
-      if (!card || card.dataset.hydrated === "1") return;
-      card.dataset.hydrated = "1";
+      if (!card) return;
       card.querySelectorAll("img[data-src]").forEach(function (img) {
         img.src = img.getAttribute("data-src");
         img.removeAttribute("data-src");
@@ -1642,69 +1805,68 @@
       items.forEach(function (item) { revealObserver.observe(item); });
     }
 
-    function comingSoonCard() {
-      return '<article class="layer-card layer-card--treachery scroll-reveal" data-layer-slug="treachery" aria-label="Act III coming soon">' +
-        '<div class="layer-card__face layer-card__face--static">' +
-          '<span class="layer-card__art"></span>' +
-          '<span class="layer-card__num">--</span>' +
-          '<span class="layer-card__main">' +
-            '<span class="layer-card__title">COMING SOON</span>' +
-            '<span class="layer-card__meta">' + safe("ACT III // GODFIST SUICIDE  /  " + tr("sealed")) + '</span>' +
-          '</span>' +
-          '<span class="layer-card__open layer-card__open--locked" aria-hidden="true">—</span>' +
-        '</div>' +
-      '</article>';
-    }
+    function layerCard(layer) { return layerNavRow(layer); }
+    function comingSoonCard() { return comingSoonNavRow(); }
 
     function renderIndex() {
-      var openSlugs = Array.prototype.map.call(
-        stack.querySelectorAll(".layer-card.is-open[data-layer-slug]"),
-        function (el) { return el.getAttribute("data-layer-slug"); }
-      );
       var openWeapons = Array.prototype.map.call(
         stack.querySelectorAll(".layer-weapons.is-open[data-layer-weapons]"),
         function (el) { return el.getAttribute("data-layer-weapons"); }
       );
-      var html = "";
-      ["prelude","act1","act2","act3"].forEach(function (group) {
-        html += groupHeading(group);
+      var navHtml = "";
+      ["prelude", "act1", "act2", "act3"].forEach(function (group, gIdx) {
+        var gMeta = layerNavGroupLabel(group);
+        navHtml += '<div class="layer-act-group' + (gIdx === 0 ? " is-first" : "") + '"><span>' + safe(gMeta.kicker) + '</span><span>' + safe(gMeta.range) + '</span></div>';
         if (group === "act3") {
-          html += comingSoonCard();
+          navHtml += comingSoonNavRow();
           return;
         }
         layers.filter(function (layer) { return layer.group === group; }).forEach(function (layer) {
-          html += layerCard(layer);
+          navHtml += layerNavRow(layer);
         });
       });
-      stack.innerHTML = html;
-      openSlugs.forEach(function (slug) {
-        var card = stack.querySelector('.layer-card[data-layer-slug="' + slug + '"]');
-        if (!card) return;
-        card.classList.add("is-open");
-        var toggle = card.querySelector(".layer-card__face");
-        var panel = card.querySelector(".layer-card__levels");
-        if (toggle) toggle.setAttribute("aria-expanded", "true");
-        if (panel) {
-          panel.setAttribute("aria-hidden", "false");
-          panel.inert = false;
-        }
-        hydrateCardImages(card);
-      });
-      openWeapons.forEach(function (slug) {
-        var sub = stack.querySelector('.layer-weapons[data-layer-weapons="' + slug + '"]');
-        if (!sub) return;
-        sub.classList.add("is-open");
-        var wToggle = sub.querySelector(".layer-weapons__face");
-        var wBody = sub.querySelector(".layer-weapons__body");
-        if (wToggle) wToggle.setAttribute("aria-expanded", "true");
-        if (wBody) {
-          wBody.setAttribute("aria-hidden", "false");
-          wBody.inert = false;
-        }
-      });
+      stack.innerHTML =
+        '<div class="layer-stage">' +
+          '<nav class="layer-index-nav" aria-label="' + safe(tr("indexTitle")) + '">' + navHtml + '</nav>' +
+          '<div class="layer-eye-aperture" aria-hidden="true"></div>' +
+          '<div class="layer-inspector is-idle" id="layerInspector" aria-live="polite"></div>' +
+        '</div>';
+      renderSplitInspector(openWeapons);
       revealOnScroll();
       if (typeof refreshDepthRail === "function") refreshDepthRail();
     }
+
+    stack.addEventListener("pointerover", function (event) {
+      if (window.innerWidth < 960 || selectedLayerSlug) return;
+      var btn = event.target.closest ? event.target.closest("[data-split-layer]") : null;
+      if (!btn) return;
+      var slug = btn.getAttribute("data-split-layer");
+      if (slug && slug !== hoveredLayerSlug) {
+        hoveredLayerSlug = slug;
+        renderSplitInspector();
+      }
+    });
+    stack.addEventListener("focusin", function (event) {
+      if (window.innerWidth < 960 || selectedLayerSlug) return;
+      var btn = event.target.closest ? event.target.closest("[data-split-layer]") : null;
+      if (!btn) return;
+      var slug = btn.getAttribute("data-split-layer");
+      if (slug && slug !== hoveredLayerSlug) {
+        hoveredLayerSlug = slug;
+        renderSplitInspector();
+      }
+    });
+    stack.addEventListener("pointerleave", function () {
+      if (window.innerWidth < 960 || selectedLayerSlug || !hoveredLayerSlug) return;
+      hoveredLayerSlug = "";
+      renderSplitInspector();
+    });
+    window.addEventListener("resize", function () {
+      var nowMobile = window.innerWidth < 960;
+      if (lastSplitIsMobile !== null && nowMobile !== lastSplitIsMobile) {
+        renderSplitInspector();
+      }
+    });
 
     function trackRow(track, index) {
       var cover = track.cover
@@ -2866,6 +3028,21 @@
         finishTestamentTyping();
         return;
       }
+      var splitBtn = event.target.closest("[data-split-layer]");
+      if (splitBtn) {
+        var slug = splitBtn.getAttribute("data-split-layer");
+        selectedLayerSlug = (selectedLayerSlug === slug) ? "" : slug;
+        hoveredLayerSlug = selectedLayerSlug ? slug : hoveredLayerSlug;
+        renderSplitInspector();
+        if (typeof refreshDepthRail === "function" && selectedLayerSlug) refreshDepthRail();
+        return;
+      }
+      if (event.target.closest("[data-close-inspector]")) {
+        selectedLayerSlug = "";
+        hoveredLayerSlug = "";
+        renderSplitInspector();
+        return;
+      }
       var cardToggle = event.target.closest(".layer-card__face");
       if (cardToggle && !cardToggle.classList.contains("layer-card__face--static")) {
         var card = cardToggle.closest(".layer-card");
@@ -3278,7 +3455,7 @@
             }
           });
         }, { rootMargin: "-32% 0px -48% 0px", threshold: 0.01 });
-        document.querySelectorAll(".layer-card[data-layer-slug]").forEach(function (card) {
+        document.querySelectorAll(".layer-nav-item[data-layer-slug], .layer-card[data-layer-slug]").forEach(function (card) {
           activeObserver.observe(card);
         });
       }
@@ -3292,7 +3469,16 @@
           var btn = event.target.closest("[data-rail-slug]");
           if (!btn) return;
           var slug = btn.getAttribute("data-rail-slug");
-          var card = document.querySelector('.layer-card[data-layer-slug="' + slug + '"]');
+          if (layersBySlug[slug]) {
+            selectedLayerSlug = slug;
+            hoveredLayerSlug = slug;
+            renderSplitInspector();
+            var layersSection = document.getElementById("layers");
+            if (layersSection) layersSection.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+            setActiveLayer(slug);
+            return;
+          }
+          var card = document.querySelector('[data-layer-slug="' + slug + '"]');
           if (!card) return;
           card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
           setActiveLayer(slug);
@@ -3947,7 +4133,10 @@
         lastNow = now || performance.now();
         t += dt;
 
-        curDepth += (targetDepth - curDepth) * 0.065;
+        var syNow = window.scrollY || window.pageYOffset || 0;
+        var inIndexNow = heroEl ? syNow > heroEl.offsetHeight * 0.35 : syNow > 180;
+        var desiredDepth = (inIndexNow && splitEyeDepth !== null) ? splitEyeDepth : targetDepth;
+        curDepth += (desiredDepth - curDepth) * 0.065;
         if (Math.abs(curDepth - lastCssDepth) > 0.004) {
           lastCssDepth = curDepth;
           document.documentElement.style.setProperty("--hell-depth", curDepth.toFixed(3));
