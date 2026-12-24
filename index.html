@@ -379,9 +379,9 @@
       aesthetics: "Heaven_Pierce_Her_-_AESTHETICS_OF_HATE_(mp3.pm).mp3",
       deathOfGodsWill: "Heaven_Pierce_Her_-_The_Death_of_God_s_Will_ 6-2.mp3",
       tenebre: "KEYGEN_CHURCH_-_Tenebre_Rosso_Sangue_ULTRAKILL_Original_Game_Soundtrack_.m4a",
-      primeTwoIntro: "ULTRAKILL OST — Weihnachten Am Klavier [P-2 Intro] (www.lightaudio.ru).m4a",
-      pandemonium: "ULTRAKILL OST — PANDEMONIUM [P-2 Pre-Boss] (www.lightaudio.ru).m4a",
-      primeTwoWar: "ULTRAKILL OST — WAR [P-2 Theme] (www.lightaudio.ru).m4a"
+      primeTwoIntro: "p2-intro.m4a",
+      pandemonium: "p2-pandemonium.m4a",
+      primeTwoWar: "p2-war.m4a"
     };
 
     function copy(en, ru, uk, pl) { return { en: en, ru: ru, uk: uk, pl: pl }; }
@@ -3174,7 +3174,7 @@
         ]);
       }());
 
-      // Higher-res offscreen 2D metaball scalar field canvas
+     
       var MB_W = 260;
       var MB_H = 156;
       var mbCanvas = document.createElement("canvas");
@@ -3184,7 +3184,7 @@
       var mbImg = mbCtx.createImageData(MB_W, MB_H);
       var mbData = mbImg.data;
 
-      // Deterministic PRNG for delicate organic branching capillaries
+  
       var seed = 13379;
       function rand() {
         seed = (seed * 16807) % 2147483647;
@@ -3270,7 +3270,7 @@
       }
       buildCapillaryTexture();
 
-      // Subtle analog film grain pattern (kept inside masked eye)
+
       var grainCanvas = document.createElement("canvas");
       grainCanvas.width = 128;
       grainCanvas.height = 128;
@@ -3594,7 +3594,7 @@
           cc.quadraticCurveTo(cx + rx * 0.06, cy + ry * 1.54, cx + rx * 0.94, cy + ry * 0.88);
         }, 32, 0, 2, 0.44, Math.max(7, ry * 0.20), Math.max(18, ry * 0.52), 8);
 
-        // 4. Clipped eyeball interior
+    
         ectx.save();
         traceHumanEye(ectx, cx, cy, rx, ry, curLidShiftX, curLidShiftY);
         ectx.clip();
@@ -3608,7 +3608,7 @@
         ectx.fillStyle = scG;
         ectx.fillRect(cx - rx * 1.18, cy - ry * 1.4, rx * 2.36, ry * 2.8);
 
-        // Delicate organic capillaries (high-quality smoothing, zero ctx.filter)
+  
         ectx.save();
         ectx.globalCompositeOperation = "multiply";
         ectx.globalAlpha = 0.38 + beat * 0.16;
@@ -3617,7 +3617,7 @@
         ectx.drawImage(veinCanvas, cx - rx * 1.06 + lookX * rx * 0.14, cy - ry * 1.15 + lookY * ry * 0.12, rx * 2.12, ry * 2.30);
         ectx.restore();
 
-        // Anatomical metaball irises & obsidian pupils (high-quality smoothing, zero ctx.filter)
+  
         renderMetaballs(curDepth, beat, lookX, lookY, nearFactor, t);
         ectx.save();
         ectx.imageSmoothingEnabled = true;
@@ -3627,7 +3627,7 @@
         ectx.drawImage(mbCanvas, cx - mbDrawW * 0.5, cy + ry * 0.06 - mbDrawH * 0.5, mbDrawW, mbDrawH);
         ectx.restore();
 
-        // Cleaner internal eyelid cast shadows
+
         ectx.save();
         ectx.globalCompositeOperation = "multiply";
         var lidShadow = ectx.createLinearGradient(0, cy - ry * 1.16, 0, cy - ry * 0.02);
@@ -3647,12 +3647,12 @@
         drawCornea(ectx, cx, cy, rx, ry, lookX, lookY, curDepth, beat, t);
         ectx.restore();
 
-        // 5. Soft layered dark lash-line rim (zero ctx.filter)
+
         strokeSoft(ectx, function (cc) {
           traceHumanEye(cc, cx, cy, rx, ry, curLidShiftX, curLidShiftY);
         }, 14, 0, 1, 0.86, Math.max(6, ry * 0.15), Math.max(12, ry * 0.34), 10);
 
-        // 6. Subtle analog film grain
+
         if (grainPattern) {
           ectx.save();
           ectx.globalAlpha = 0.44;
@@ -3662,7 +3662,6 @@
           ectx.restore();
         }
 
-        // 7. Smooth radial alpha fade-out so edges dissolve seamlessly into #020203 & preserve footer red gradient
         ectx.save();
         ectx.globalCompositeOperation = "destination-in";
         var fadeR = EYE_W * (0.48 - beat * 0.015);
@@ -3675,7 +3674,7 @@
         ectx.fillRect(0, 0, EYE_W, EYE_H);
         ectx.restore();
 
-        // Looms closer & bigger the deeper you descend (+44% scale from top to bottom)
+
         var scale = Math.min(cw / EYE_W, ch / EYE_H, 1.45) * (0.86 + curDepth * 0.44);
         var dw = EYE_W * scale;
         var dh = EYE_H * scale;
@@ -3720,7 +3719,7 @@
 
         drawPhotorealEye(dt, now || performance.now());
 
-        // Restrained scroll-parallax layer particles
+
         var velShift = -scrollVel * 0.34;
         for (var i = 0; i < particles.length; i++) {
           var pt = particles[i];
