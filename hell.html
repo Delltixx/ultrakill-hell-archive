@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-github-credit">
+  <link rel="stylesheet" href="layer.css?v=20261224-player-volume">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -122,10 +122,17 @@
       <span class="level-soundtrack__disc" aria-hidden="true"></span>
       <span class="level-soundtrack__cover" id="npCover" aria-hidden="true">V1</span>
     </span>
-    <button class="now-playing__meta" id="npMeta" type="button">
-      <span class="level-soundtrack__number" id="npNumber">TRACK 01</span>
-      <span class="level-soundtrack__name" id="npTitle">—</span>
-    </button>
+    <div class="now-playing__body">
+      <button class="now-playing__meta" id="npMeta" type="button">
+        <span class="level-soundtrack__number" id="npNumber">TRACK 01</span>
+        <span class="level-soundtrack__name" id="npTitle">—</span>
+      </button>
+      <div class="volume-control volume-control--np" data-volume-control style="--vol-pct: 85%;">
+        <button class="volume-control__mute" type="button" data-volume-mute aria-label="Mute" aria-pressed="false"></button>
+        <input class="volume-control__slider" type="range" min="0" max="100" step="1" value="85" data-volume-slider aria-label="Volume">
+        <span class="volume-control__value" data-volume-value>85%</span>
+      </div>
+    </div>
     <button class="level-soundtrack__control" id="npPlay" type="button" aria-label="Play or pause"></button>
     <button class="now-playing__close" id="npClose" type="button" aria-label="Close player">×</button>
     <span class="now-playing__progress" aria-hidden="true"><span id="npProgress"></span></span>
@@ -192,7 +199,8 @@
         depthLabel: "DEPTH",
         testamentBtn: "OPEN TESTAMENT", termDataBtn: "OPEN TERMINAL DATA",
         testamentTag: "GOD'S TESTAMENT", termDataTag: "PRIME TERMINAL",
-        testamentSkip: "SHOW ALL", testamentClose: "EXIT"
+        testamentSkip: "SHOW ALL", testamentClose: "EXIT",
+        volume: "VOLUME", mute: "Mute", unmute: "Unmute"
       },
       ru: {
         nav: "АРХИВ СПУСКА", ambientOff: "ЗВУК: ВЫКЛ.", ambientOn: "ЗВУК: ВКЛ.",
@@ -233,7 +241,8 @@
         depthLabel: "ГЛУБИНА",
         testamentBtn: "ОТКРЫТЬ ТЕСТАМЕНТ", termDataBtn: "ОТКРЫТЬ ДАННЫЕ ТЕРМИНАЛА",
         testamentTag: "ТЕСТАМЕНТ БОГА", termDataTag: "ПРАЙМ-ТЕРМИНАЛ",
-        testamentSkip: "ВСЁ СРАЗУ", testamentClose: "ВЫХОД"
+        testamentSkip: "ВСЁ СРАЗУ", testamentClose: "ВЫХОД",
+        volume: "ГРОМКОСТЬ", mute: "Выключить звук", unmute: "Включить звук"
       },
       uk: {
         nav: "АРХІВ СПУСКУ", ambientOff: "ЗВУК: ВИМК.", ambientOn: "ЗВУК: УВІМК.",
@@ -274,7 +283,8 @@
         depthLabel: "ГЛИБИНА",
         testamentBtn: "ВІДКРИТИ ТЕСТАМЕНТ", termDataBtn: "ВІДКРИТИ ДАНІ ТЕРМІНАЛУ",
         testamentTag: "ТЕСТАМЕНТ БОГА", termDataTag: "ПРАЙМ-ТЕРМІНАЛ",
-        testamentSkip: "ВСЕ ОДРАЗУ", testamentClose: "ВИХІД"
+        testamentSkip: "ВСЕ ОДРАЗУ", testamentClose: "ВИХІД",
+        volume: "ГУЧНІСТЬ", mute: "Вимкнути звук", unmute: "Увімкнути звук"
       },
       pl: {
         nav: "INDEKS ZEJŚCIA", ambientOff: "DŹWIĘK: WYŁ.", ambientOn: "DŹWIĘK: WŁ.",
@@ -315,7 +325,8 @@
         depthLabel: "GŁĘBIA",
         testamentBtn: "OTWÓRZ TESTAMENT", termDataBtn: "OTWÓRZ DANE TERMINALU",
         testamentTag: "TESTAMENT BOGA", termDataTag: "TERMINAL PRIME",
-        testamentSkip: "CAŁOŚĆ", testamentClose: "WYJŚCIE"
+        testamentSkip: "CAŁOŚĆ", testamentClose: "WYJŚCIE",
+        volume: "GŁOŚNOŚĆ", mute: "Wycisz", unmute: "Włącz dźwięk"
       }
     };
 
@@ -1668,10 +1679,11 @@
         '<div><dt>' + safe(tr("record")) + '</dt><dd>' + safe(recordTitle) + '</dd></div></dl>' +
         '<p class="level-file__story">' + safe(titleCopy) + '</p>' + intelHtml +
         (testamentData[record.code] ? testamentTriggerMarkup(record.code) : "") +
-        '<section class="level-soundtrack" data-layer="' + record.layer + '"><div class="level-soundtrack__heading"><h4>' + safe(tr("soundtrack")) + '</h4><span>' + safe(record.code) + ' // OST</span></div>' +
+        '<section class="level-soundtrack" data-layer="' + record.layer + '"><div class="level-soundtrack__heading"><h4>' + safe(tr("soundtrack")) + '</h4><div class="level-soundtrack__tools">' + volumeControlMarkup("volume-control--reader") + '<span class="level-soundtrack__tag">' + safe(record.code) + ' // OST</span></div></div>' +
         '<ul class="level-soundtrack__tracks">' + songs + '</ul></section>' +
         '<button class="back-to-layers" type="button" data-close>' + safe(tr("back")) + '</button></div></article>';
       updatePlayerButtons();
+      syncVolumeControls();
       if (!reader.open) reader.showModal();
       requestAnimationFrame(function () { reader.classList.add("is-entering"); });
       frame.scrollTop = 0;
@@ -1710,6 +1722,7 @@
       if (currentTrackMeta) {
         npNumber.textContent = tr("track") + " " + String(currentTrackMeta.index + 1).padStart(2, "0");
       }
+      syncVolumeControls();
       if (reader.open && activeRecord) openRecord(activeRecord);
       if (v1Terminal.open) renderTerminal();
       if (testamentModal && testamentModal.open && activeTestamentCode) openTestament(activeTestamentCode, true);
@@ -2033,6 +2046,83 @@
     // ---- Smooth Audio Crossfade / Fade Engine ----
     var AMBIENT_VOL = 0.16;
     var PLAYER_VOL = 0.85;
+    var playerVolume = PLAYER_VOL;
+    var lastNonZeroPlayerVol = PLAYER_VOL;
+
+    function getPlayerTargetVol() {
+      return playerVolume;
+    }
+
+    function volumeIconSvg(vol) {
+      var body = '<polygon points="2,6 5,6 9,3 9,13 5,10 2,10"></polygon>';
+      if (vol <= 0.001) {
+        return '<svg viewBox="0 0 16 16" aria-hidden="true">' + body + '<line x1="11.5" y1="6" x2="14.5" y2="10"></line><line x1="14.5" y1="6" x2="11.5" y2="10"></line></svg>';
+      }
+      if (vol < 0.5) {
+        return '<svg viewBox="0 0 16 16" aria-hidden="true">' + body + '<path d="M11.5 5.8a3.2 3.2 0 0 1 0 4.4"></path></svg>';
+      }
+      return '<svg viewBox="0 0 16 16" aria-hidden="true">' + body + '<path d="M11.5 5.8a3.2 3.2 0 0 1 0 4.4"></path><path d="M13.3 3.9a5.8 5.8 0 0 1 0 8.2"></path></svg>';
+    }
+
+    function volumeControlMarkup(extraClass) {
+      var pct = Math.round(playerVolume * 100);
+      var muted = playerVolume <= 0.001;
+      var cls = "volume-control" + (extraClass ? " " + extraClass : "") + (muted ? " is-muted" : "");
+      var muteLabel = muted ? tr("unmute") : tr("mute");
+      return '<div class="' + cls + '" data-volume-control style="--vol-pct: ' + pct + '%;">' +
+        '<button class="volume-control__mute" type="button" data-volume-mute aria-label="' + safe(muteLabel) + '" title="' + safe(muteLabel) + '" aria-pressed="' + String(muted) + '">' + volumeIconSvg(playerVolume) + '</button>' +
+        '<input class="volume-control__slider" type="range" min="0" max="100" step="1" value="' + pct + '" data-volume-slider aria-label="' + safe(tr("volume")) + '" title="' + safe(tr("volume") + ": " + pct + "%") + '">' +
+        '<span class="volume-control__value" data-volume-value>' + pct + '%</span></div>';
+    }
+
+    function syncVolumeControls() {
+      var pct = Math.round(playerVolume * 100);
+      var muted = playerVolume <= 0.001;
+      var volLabel = tr("volume");
+      var muteLabel = muted ? tr("unmute") : tr("mute");
+      document.querySelectorAll("[data-volume-control]").forEach(function (ctrl) {
+        ctrl.style.setProperty("--vol-pct", pct + "%");
+        ctrl.classList.toggle("is-muted", muted);
+        var slider = ctrl.querySelector("[data-volume-slider]");
+        if (slider) {
+          slider.value = String(pct);
+          slider.setAttribute("aria-label", volLabel);
+          slider.setAttribute("title", volLabel + ": " + pct + "%");
+        }
+        var valueEl = ctrl.querySelector("[data-volume-value]");
+        if (valueEl) valueEl.textContent = pct + "%";
+        var muteBtn = ctrl.querySelector("[data-volume-mute]");
+        if (muteBtn) {
+          muteBtn.innerHTML = volumeIconSvg(playerVolume);
+          muteBtn.setAttribute("aria-pressed", String(muted));
+          muteBtn.setAttribute("aria-label", muteLabel);
+          muteBtn.setAttribute("title", muteLabel);
+        }
+      });
+    }
+
+    function setPlayerVolume(nextVol, persist) {
+      var clamped = Math.max(0, Math.min(1, isFinite(nextVol) ? nextVol : PLAYER_VOL));
+      playerVolume = clamped;
+      if (playerVolume > 0.01) lastNonZeroPlayerVol = playerVolume;
+      if (!player._fadingOut) {
+        cancelFade(player);
+        player.muted = playerVolume <= 0.001;
+        player.volume = playerVolume;
+      }
+      syncVolumeControls();
+      if (persist !== false) {
+        try { localStorage.setItem("ultrakill-player-vol", String(playerVolume)); } catch (error) {}
+      }
+    }
+
+    function togglePlayerMute() {
+      if (playerVolume <= 0.001) {
+        setPlayerVolume(lastNonZeroPlayerVol > 0.01 ? lastNonZeroPlayerVol : PLAYER_VOL, true);
+      } else {
+        setPlayerVolume(0, true);
+      }
+    }
 
     function cancelFade(audioEl) {
       if (audioEl._fadeRaf) {
@@ -2068,21 +2158,34 @@
 
     function fadeInPlay(audioEl, targetVol, durationMs, onError) {
       var wasPaused = audioEl.paused;
+      var clampedTarget = Math.max(0, Math.min(1, targetVol));
       cancelFade(audioEl);
+      if (clampedTarget <= 0.001) {
+        audioEl.muted = true;
+        audioEl.volume = 0;
+        if (wasPaused) {
+          var mp = audioEl.play();
+          if (mp && typeof mp.catch === "function") {
+            mp.catch(function () { if (onError) onError(); });
+          }
+        }
+        return;
+      }
+      audioEl.muted = false;
       if (wasPaused) {
         audioEl.volume = 0;
         var p = audioEl.play();
         if (p && typeof p.then === "function") {
           p.then(function () {
-            fadeVolume(audioEl, targetVol, durationMs);
+            fadeVolume(audioEl, clampedTarget, durationMs);
           }).catch(function () {
             if (onError) onError();
           });
         } else {
-          fadeVolume(audioEl, targetVol, durationMs);
+          fadeVolume(audioEl, clampedTarget, durationMs);
         }
       } else {
-        fadeVolume(audioEl, targetVol, durationMs);
+        fadeVolume(audioEl, clampedTarget, durationMs);
       }
     }
 
@@ -2320,7 +2423,7 @@
       clearAmbientAutoUnlock();
       if (ambientUserMuted || !ambient.paused || !player.paused) return;
       var target = event && event.target;
-      if (target && typeof target.closest === "function" && target.closest("#ambientToggle, [data-play], #npPlay")) {
+      if (target && typeof target.closest === "function" && target.closest("#ambientToggle, [data-play], #npPlay, [data-volume-control]")) {
         return;
       }
       fadeInPlay(ambient, AMBIENT_VOL, 1100);
@@ -2362,13 +2465,13 @@
         fadeOutPause(player, 220, function () {
           player.dataset.source = source;
           player.src = source;
-          fadeInPlay(player, PLAYER_VOL, 600);
+          fadeInPlay(player, getPlayerTargetVol(), 600);
           updatePlayerButtons();
         });
       } else {
         player.dataset.source = source;
         if (player.getAttribute("src") !== source) player.src = source;
-        fadeInPlay(player, PLAYER_VOL, 600);
+        fadeInPlay(player, getPlayerTargetVol(), 600);
       }
     }
 
@@ -2433,7 +2536,7 @@
     nowPlaying.addEventListener("dragstart", function (event) { event.preventDefault(); });
     nowPlaying.addEventListener("pointerdown", function (event) {
       if (event.button !== 0 && event.pointerType === "mouse") return;
-      if (event.target.closest("#npPlay, #npClose")) return;
+      if (event.target.closest("#npPlay, #npClose, [data-volume-control]")) return;
       var rect = nowPlaying.getBoundingClientRect();
       npDrag = {
         id: event.pointerId,
@@ -2482,7 +2585,7 @@
           fadeOutPause(ambient, 500, syncAmbientButton);
           syncAmbientButton();
         }
-        fadeInPlay(player, PLAYER_VOL, 550);
+        fadeInPlay(player, getPlayerTargetVol(), 550);
       } else {
         fadeOutPause(player, 380, updatePlayerButtons);
       }
@@ -2500,8 +2603,28 @@
       updatePlayerButtons();
     });
 
+    document.addEventListener("input", function (event) {
+      var slider = event.target.closest ? event.target.closest("[data-volume-slider]") : null;
+      if (!slider) return;
+      setPlayerVolume(Number(slider.value) / 100, false);
+    });
+    document.addEventListener("change", function (event) {
+      var slider = event.target.closest ? event.target.closest("[data-volume-slider]") : null;
+      if (!slider) return;
+      setPlayerVolume(Number(slider.value) / 100, true);
+    });
+    document.addEventListener("wheel", function (event) {
+      var ctrl = event.target.closest ? event.target.closest("[data-volume-control]") : null;
+      if (!ctrl) return;
+      event.preventDefault();
+      var step = event.deltaY < 0 ? 0.05 : -0.05;
+      setPlayerVolume(Math.round((playerVolume + step) * 100) / 100, true);
+    }, { passive: false });
+
     var activeRecord = "";
     document.addEventListener("click", function (event) {
+      var muteBtn = event.target.closest("[data-volume-mute]");
+      if (muteBtn) { togglePlayerMute(); return; }
       var languageButton = event.target.closest("[data-language]");
       if (languageButton) { setLanguage(languageButton.getAttribute("data-language")); return; }
       if (event.target.closest("[data-open-terminal]")) { openTerminal(); return; }
@@ -2734,6 +2857,20 @@
         applyNpPosition(savedNpPos.x, savedNpPos.y);
       }
     } catch (error) {}
+
+    try {
+      var savedVolRaw = localStorage.getItem("ultrakill-player-vol");
+      if (savedVolRaw !== null) {
+        var savedVol = parseFloat(savedVolRaw);
+        if (isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) {
+          playerVolume = savedVol;
+          if (savedVol > 0.01) lastNonZeroPlayerVol = savedVol;
+        }
+      }
+    } catch (error) {}
+    player.volume = playerVolume;
+    player.muted = playerVolume <= 0.001;
+    syncVolumeControls();
 
     i18nNodes.forEach(function (element) {
       var key = element.getAttribute("data-i18n");
