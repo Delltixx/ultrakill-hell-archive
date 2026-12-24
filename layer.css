@@ -706,6 +706,19 @@ body.is-booted::after {
     filter: drop-shadow(0 0 18px var(--entity-glow));
 }
 
+.level-entity__image--center {
+    padding: 12px;
+    object-fit: contain;
+    object-position: center;
+}
+
+.level-entity__image--cover {
+    padding: 0;
+    object-fit: cover;
+    object-position: center;
+    filter: contrast(1.04) saturate(1.06);
+}
+
 .level-entity__meta {
     display: grid;
     gap: 4px;

@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-art-center">
+  <link rel="stylesheet" href="layer.css?v=20261224-all-bosses">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -416,6 +416,72 @@
       "6-2": "6-2_Aesthetics_of_Hate.webp", "P-2": "P-2_Wait_of_the_World.png"
     };
     var levelEntities = {
+      "1-4": {
+        image: "boss-v2-1-4.webp",
+        tag: copy("SUPREME MACHINE", "ВЫСШАЯ МАШИНА", "ВИЩА МАШИНА", "MASZYNA NAJWYŻSZA"),
+        classification: "CLASS // MACHINE",
+        name: "V2",
+        role: copy("PROTOTYPE RIVAL // 1ST ENCOUNTER", "ПРОТОТИП-СОПЕРНИК // 1-Я ВСТРЕЧА", "ПРОТОТИП-СУПЕРНИК // 1-ША ЗУСТРІЧ", "PROTOTYP RYWALA // 1. STARCIE"),
+        quote: "CLAIR DE LUNE",
+        accent: "#ff4b42",
+        glow: "rgba(255, 75, 66, 0.44)",
+        fit: "bottom"
+      },
+      "2-4": {
+        image: "The_Corpse_of_King_Minos.webp",
+        tag: copy("SUPREME HUSK", "ВЫСШАЯ ОБОЛОЧКА", "ВИЩА ОБОЛОНКА", "SKORUPA NAJWYŻSZA"),
+        classification: "CLASS // HUSK",
+        name: "CORPSE OF KING MINOS",
+        role: copy("COLOSSUS OF LUST", "КОЛОСС ПОХОТИ", "КОЛОС ХІТІ", "KOLOS ŻĄDZY"),
+        quote: "COURT OF THE KING",
+        accent: "#d45eff",
+        glow: "rgba(198, 72, 255, 0.44)",
+        fit: "bottom"
+      },
+      "3-2": {
+        image: "gabriel.png",
+        tag: copy("SUPREME ANGEL", "ВЫСШИЙ АНГЕЛ", "ВИЩИЙ ЯНГОЛ", "ANIOŁ NAJWYŻSZY"),
+        classification: "CLASS // ANGEL",
+        name: "GABRIEL",
+        role: copy("JUDGE OF HELL", "СУДЬЯ АДА", "СУДДЯ ПЕКЛА", "SĘDZIA PIEKŁA"),
+        quote: "TURN BACK NOW.",
+        accent: "#ffcf54",
+        glow: "rgba(255, 207, 84, 0.44)",
+        fit: "center"
+      },
+      "4-4": {
+        image: "boss-v2-4-4.webp",
+        tag: copy("SUPREME MACHINE", "ВЫСШАЯ МАШИНА", "ВИЩА МАШИНА", "MASZYNA NAJWYŻSZA"),
+        classification: "CLASS // MACHINE",
+        name: "V2",
+        role: copy("RECONSTRUCTED // 2ND ENCOUNTER", "ВОССТАНОВЛЕН // 2-Я ВСТРЕЧА", "ВІДНОВЛЕНИЙ // 2-ГА ЗУСТРІЧ", "ODBUDOWANY // 2. STARCIE"),
+        quote: "CLAIR DE SOLEIL",
+        accent: "#f0bd42",
+        glow: "rgba(240, 189, 66, 0.44)",
+        fit: "cover"
+      },
+      "5-4": {
+        image: "Leviathan.webp",
+        tag: copy("SUPREME DEMON", "ВЫСШИЙ ДЕМОН", "ВИЩИЙ ДЕМОН", "DEMON NAJWYŻSZY"),
+        classification: "CLASS // DEMON",
+        name: "LEVIATHAN",
+        role: copy("TERROR OF THE OCEAN STYX", "УЖАС ОКЕАНА СТИКС", "ЖАХ ОКЕАНУ СТІКС", "POSTRACH OCEANU STYKS"),
+        quote: "THE ABYSS",
+        accent: "#6ea8ff",
+        glow: "rgba(110, 168, 255, 0.44)",
+        fit: "center"
+      },
+      "6-2": {
+        image: "gabriel.png",
+        tag: copy("SUPREME ANGEL", "ВЫСШИЙ АНГЕЛ", "ВИЩИЙ ЯНГОЛ", "ANIOŁ NAJWYŻSZY"),
+        classification: "CLASS // APOSTATE",
+        name: "GABRIEL",
+        role: copy("APOSTATE OF HATE", "ОТСТУПНИК НЕНАВИСТИ", "ВІДСТУПНИК НЕНАВИСТІ", "APOSTATA NIENAWIŚCI"),
+        quote: "I WILL CUT YOU DOWN.",
+        accent: "#ff493d",
+        glow: "rgba(255, 62, 50, 0.52)",
+        fit: "center"
+      },
       "P-1": {
         image: "Minos_Prime_8K_Render.webp",
         tag: copy("PRIME SOUL", "ДУША ПРАЙМА", "ДУША ПРАЙМА", "DUSZA PRIME"),
@@ -424,7 +490,8 @@
         role: copy("FORMER JUDGE OF HELL", "БЫВШИЙ СУДЬЯ АДА", "КОЛИШНІЙ СУДДЯ ПЕКЛА", "BYŁY SĘDZIA PIEKŁA"),
         quote: "JUDGEMENT!",
         accent: "#8be4ff",
-        glow: "rgba(120, 215, 255, 0.44)"
+        glow: "rgba(120, 215, 255, 0.44)",
+        fit: "bottom"
       },
       "P-2": {
         image: "SisyphusPrime8K.webp",
@@ -434,7 +501,8 @@
         role: copy("INSURRECTIONIST KING", "КОРОЛЬ ВОССТАНИЯ", "КОРОЛЬ ПОВСТАННЯ", "KRÓL POWSTANIA"),
         quote: "DESTROY!",
         accent: "#ffba38",
-        glow: "rgba(255, 178, 42, 0.46)"
+        glow: "rgba(255, 178, 42, 0.46)",
+        fit: "bottom"
       }
     };
     var layerBanners = {
@@ -1684,7 +1752,7 @@
               '<span class="level-entity__class">' + safe(entity.classification) + '</span>' +
             '</div>' +
             '<div class="level-entity__viewport">' +
-              '<img class="level-entity__image" src="' + safe(entity.image) + '" alt="' + safe(entity.name) + '" decoding="async">' +
+              '<img class="level-entity__image' + (entity.fit ? ' level-entity__image--' + safe(entity.fit) : '') + '" src="' + safe(entity.image) + '" alt="' + safe(entity.name) + '" decoding="async">' +
             '</div>' +
             '<div class="level-entity__meta">' +
               '<div class="level-entity__head">' +
