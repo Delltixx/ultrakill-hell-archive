@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-intro-smooth">
+  <link rel="stylesheet" href="layer.css?v=20261224-ios-fix">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -31,9 +31,9 @@
       <button class="nav-terminal" type="button" data-open-terminal data-i18n="terminalNav">TERMINAL</button>
     </nav>
     <div class="header-controls">
-      <a class="creator-credit" href="https://discord.com/app" target="_blank" rel="noopener noreferrer" aria-label="Open Discord; search for yoruich11" title="Discord username: yoruich11">
-        <span>BY</span> DELLTIXX <small>@yoruich11</small>
-      </a>
+      <button class="creator-credit" id="discordCopyBtn" type="button" data-discord="yoruich11" title="Click to copy Discord username: yoruich11" aria-label="Copy Discord username yoruich11">
+        <span>BY</span> DELLTIXX <small id="discordHandle">@yoruich11</small>
+      </button>
       <button class="audio-toggle" id="ambientToggle" type="button" aria-pressed="false" data-i18n="ambientOff">AMBIENT: OFF</button>
       <div class="language-picker" role="group" aria-label="Language">
         <button class="language-button" type="button" data-language="en" aria-pressed="true">EN</button>
@@ -131,10 +131,16 @@
     <span class="now-playing__progress" aria-hidden="true"><span id="npProgress"></span></span>
   </aside>
 
-  <audio id="musicPlayer" preload="none"></audio>
-  <audio id="ambientPlayer" src="Heaven_Pierce_Her_-_The_Fire_Is_Gone_for_Piano_Saxophone_and_Trumpet_(mp3.pm).m4a" preload="none" loop></audio>
-  <audio id="bootIntro1" src="boot-intro-1.ogg" preload="auto"></audio>
-  <audio id="bootIntro2" src="boot-intro-2.ogg" preload="auto"></audio>
+  <audio id="musicPlayer" preload="none" playsinline webkit-playsinline></audio>
+  <audio id="ambientPlayer" src="Heaven_Pierce_Her_-_The_Fire_Is_Gone_for_Piano_Saxophone_and_Trumpet_(mp3.pm).m4a" preload="metadata" loop playsinline webkit-playsinline></audio>
+  <audio id="bootIntro1" preload="auto" playsinline webkit-playsinline>
+    <source src="boot-intro-1.wav" type="audio/wav">
+    <source src="boot-intro-1.ogg" type="audio/ogg">
+  </audio>
+  <audio id="bootIntro2" preload="auto" playsinline webkit-playsinline>
+    <source src="boot-intro-2.wav" type="audio/wav">
+    <source src="boot-intro-2.ogg" type="audio/ogg">
+  </audio>
 
   <script>
   (function () {
@@ -2109,6 +2115,7 @@
     var bootPart2Triggered = false;
     var bootGate = document.getElementById("bootGate");
     var bootGateArmed = false;
+    var bootUnlocked = false;
     var bootTimer = 0;
     var bootCue1Timer = 0;
     var bootCue2Timer = 0;
@@ -2123,6 +2130,7 @@
     function primeAudioEl(el) {
       if (!el) return;
       try {
+        if (el.readyState === 0) el.load();
         el.muted = true;
         var pr = el.play();
         if (pr && typeof pr.then === "function") {
@@ -2146,7 +2154,8 @@
     function clearBootGateListeners() {
       if (!bootGateArmed) return;
       bootGateArmed = false;
-      window.removeEventListener("pointerdown", unlockAndRunBoot, true);
+      window.removeEventListener("click", unlockAndRunBoot, true);
+      window.removeEventListener("touchend", unlockAndRunBoot, true);
       window.removeEventListener("keydown", unlockAndRunBoot, true);
     }
 
@@ -2240,13 +2249,16 @@
       if (bootGate) bootGate.hidden = false;
       if (!bootGateArmed) {
         bootGateArmed = true;
-        window.addEventListener("pointerdown", unlockAndRunBoot, true);
+        window.addEventListener("click", unlockAndRunBoot, true);
+        window.addEventListener("touchend", unlockAndRunBoot, true);
         window.addEventListener("keydown", unlockAndRunBoot, true);
       }
     }
 
     function unlockAndRunBoot(event) {
+      if (bootUnlocked) return;
       if (event && event.type === "keydown" && (event.metaKey || event.ctrlKey || event.altKey)) return;
+      bootUnlocked = true;
       clearBootGateListeners();
       if (bootGate) {
         bootGate.hidden = true;
@@ -2315,13 +2327,16 @@
       if (!ambientAutoPending) return;
       ambientAutoPending = false;
       window.removeEventListener("pointerdown", onAmbientFirstGesture, true);
+      window.removeEventListener("click", onAmbientFirstGesture, true);
+      window.removeEventListener("touchend", onAmbientFirstGesture, true);
       window.removeEventListener("keydown", onAmbientFirstGesture, true);
     }
 
     function armAmbientAutoUnlock() {
       if (ambientUserMuted || ambientAutoPending || !ambient.paused || !player.paused) return;
       ambientAutoPending = true;
-      window.addEventListener("pointerdown", onAmbientFirstGesture, true);
+      window.addEventListener("click", onAmbientFirstGesture, true);
+      window.addEventListener("touchend", onAmbientFirstGesture, true);
       window.addEventListener("keydown", onAmbientFirstGesture, true);
     }
 
@@ -2704,6 +2719,44 @@
       syncAmbientButton();
     });
     ambient.addEventListener("pause", syncAmbientButton);
+
+    var discordCopyBtn = document.getElementById("discordCopyBtn");
+    var discordHandleEl = document.getElementById("discordHandle");
+    var discordCopyTimer = 0;
+    if (discordCopyBtn && discordHandleEl) {
+      discordCopyBtn.addEventListener("click", function () {
+        var tag = discordCopyBtn.getAttribute("data-discord") || "yoruich11";
+        function markCopied() {
+          discordHandleEl.textContent = "COPIED: " + tag;
+          discordCopyBtn.classList.add("is-copied");
+          if (discordCopyTimer) window.clearTimeout(discordCopyTimer);
+          discordCopyTimer = window.setTimeout(function () {
+            discordHandleEl.textContent = "@" + tag;
+            discordCopyBtn.classList.remove("is-copied");
+            discordCopyTimer = 0;
+          }, 2200);
+        }
+        function fallbackCopy() {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = tag;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (error) {}
+          markCopied();
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(tag).then(markCopied).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      });
+    }
 
     try {
       var saved = localStorage.getItem("ultrakill-language");
@@ -3098,33 +3151,61 @@
         bctx.fillStyle = baseGrad;
         bctx.fillRect(0, 0, EYE_W, EYE_H);
 
-        bctx.save();
-        bctx.filter = "blur(26px)";
-        var browG = bctx.createRadialGradient(bcx + brx * 0.04, bcy - bry * 2.25, brx * 0.12, bcx, bcy - bry * 2.0, brx * 1.32);
-        browG.addColorStop(0.0, "rgba(255, 42, 36, 0.72)");
-        browG.addColorStop(0.55, "rgba(205, 8, 12, 0.34)");
+        // Soft radial gradients only (zero ctx.filter dependency — identical on iOS Safari & Desktop)
+        var browG = bctx.createRadialGradient(bcx + brx * 0.04, bcy - bry * 2.15, brx * 0.14, bcx, bcy - bry * 2.0, brx * 1.48);
+        browG.addColorStop(0.0, "rgba(255, 42, 36, 0.68)");
+        browG.addColorStop(0.42, "rgba(205, 8, 12, 0.32)");
+        browG.addColorStop(0.76, "rgba(120, 0, 6, 0.08)");
         browG.addColorStop(1.0, "rgba(255, 0, 0, 0)");
         bctx.fillStyle = browG;
         bctx.beginPath();
-        bctx.ellipse(bcx, bcy - bry * 2.05, brx * 1.3, bry * 1.55, -0.04, 0, Math.PI * 2);
+        bctx.ellipse(bcx, bcy - bry * 2.0, brx * 1.42, bry * 1.85, -0.04, 0, Math.PI * 2);
         bctx.fill();
 
         var sockY = bcy - bry * 0.14;
-        var sockG = bctx.createRadialGradient(bcx, sockY, brx * 0.24, bcx, sockY, brx * 1.38);
-        sockG.addColorStop(0.0, "rgba(18, 0, 2, 0.80)");
-        sockG.addColorStop(0.55, "rgba(18, 0, 2, 0.42)");
+        var sockG = bctx.createRadialGradient(bcx, sockY, brx * 0.22, bcx, sockY, brx * 1.52);
+        sockG.addColorStop(0.0, "rgba(18, 0, 2, 0.78)");
+        sockG.addColorStop(0.48, "rgba(18, 0, 2, 0.40)");
+        sockG.addColorStop(0.80, "rgba(18, 0, 2, 0.12)");
         sockG.addColorStop(1.0, "rgba(18, 0, 2, 0)");
         bctx.fillStyle = sockG;
         bctx.beginPath();
-        bctx.ellipse(bcx, sockY, brx * 1.26, bry * 1.48, 0, 0, Math.PI * 2);
+        bctx.ellipse(bcx, sockY, brx * 1.42, bry * 1.72, 0, 0, Math.PI * 2);
         bctx.fill();
 
-        bctx.fillStyle = "rgba(10, 0, 2, 0.72)";
+        var chx = bcx + brx * 1.15;
+        var chy = bcy + bry * 1.55;
+        var chG = bctx.createRadialGradient(chx, chy, 0, chx, chy, brx * 1.18);
+        chG.addColorStop(0.0, "rgba(10, 0, 2, 0.54)");
+        chG.addColorStop(0.48, "rgba(10, 0, 2, 0.22)");
+        chG.addColorStop(1.0, "rgba(10, 0, 2, 0)");
+        bctx.save();
+        bctx.translate(chx, chy);
+        bctx.rotate(0.35);
+        bctx.scale(0.85, 1.45);
+        bctx.fillStyle = chG;
         bctx.beginPath();
-        bctx.ellipse(bcx + brx * 1.15, bcy + bry * 1.55, brx * 0.78, bry * 2.2, 0.35, 0, Math.PI * 2);
+        bctx.arc(0, 0, brx * 1.05, 0, Math.PI * 2);
         bctx.fill();
         bctx.restore();
       }());
+
+      function strokeSoft(c, traceFn, r, g, b, alpha, width, passes) {
+        c.save();
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        var n = passes || 5;
+        for (var i = 0; i < n; i++) {
+          var f = i / Math.max(1, n - 1);
+          var w = width * (2.35 - f * 1.65);
+          var a = alpha * (0.14 + f * f * 0.28);
+          c.strokeStyle = "rgba(" + r + "," + g + "," + b + "," + a.toFixed(3) + ")";
+          c.lineWidth = Math.max(1, w);
+          traceFn(c);
+          c.stroke();
+        }
+        c.restore();
+      }
 
       // Higher-res offscreen 2D metaball scalar field canvas
       var MB_W = 260;
@@ -3479,47 +3560,44 @@
         var specY = cy - ry * 0.24 + gy * ry * 0.16 - cShiftY * 0.5;
         c.save();
         c.globalCompositeOperation = "screen";
-        c.filter = "blur(6px)";
-        var topGlow = c.createRadialGradient(specX, specY, 0, specX, specY, rx * 0.28);
-        topGlow.addColorStop(0.0, "rgba(255, 110, 96, 0.42)");
-        topGlow.addColorStop(0.45, "rgba(255, 42, 36, 0.14)");
+        var topGlow = c.createRadialGradient(specX, specY, 0, specX, specY, rx * 0.34);
+        topGlow.addColorStop(0.0, "rgba(255, 110, 96, 0.38)");
+        topGlow.addColorStop(0.36, "rgba(255, 42, 36, 0.16)");
+        topGlow.addColorStop(0.72, "rgba(220, 22, 22, 0.04)");
         topGlow.addColorStop(1.0, "rgba(0, 0, 0, 0)");
         c.fillStyle = topGlow;
         c.beginPath();
-        c.ellipse(specX, specY, rx * 0.26, ry * 0.34, -0.35 + cWave * 0.08 * Math.sin(timeVal * 1.6), 0, Math.PI * 2);
+        c.ellipse(specX, specY, rx * 0.32, ry * 0.42, -0.35 + cWave * 0.08 * Math.sin(timeVal * 1.6), 0, Math.PI * 2);
         c.fill();
 
         var subX = eyeX + rx * 0.24 - cShiftX * 0.55;
         var subY = eyeY + ry * 0.22 + cShiftY * 0.55;
-        var subGlow = c.createRadialGradient(subX, subY, 0, subX, subY, rx * 0.22);
-        subGlow.addColorStop(0.0, "rgba(255, 86, 74, 0.28)");
-        subGlow.addColorStop(0.6, "rgba(220, 20, 20, 0.08)");
+        var subGlow = c.createRadialGradient(subX, subY, 0, subX, subY, rx * 0.28);
+        subGlow.addColorStop(0.0, "rgba(255, 86, 74, 0.26)");
+        subGlow.addColorStop(0.50, "rgba(220, 20, 20, 0.09)");
         subGlow.addColorStop(1.0, "rgba(0, 0, 0, 0)");
         c.fillStyle = subGlow;
         c.beginPath();
-        c.ellipse(subX, subY, rx * 0.16, ry * 0.30, 0.28 - cWave * 0.08 * Math.cos(timeVal * 1.4), 0, Math.PI * 2);
+        c.ellipse(subX, subY, rx * 0.22, ry * 0.38, 0.28 - cWave * 0.08 * Math.cos(timeVal * 1.4), 0, Math.PI * 2);
         c.fill();
         c.restore();
 
         c.save();
         c.globalCompositeOperation = "screen";
-        c.filter = "blur(3.5px)";
-        c.strokeStyle = "rgba(255, 76, 66, 0.30)";
-        c.lineWidth = Math.max(3, ry * 0.10);
-        c.lineCap = "round";
-        c.beginPath();
-        c.moveTo(cx - rx * 0.72, cy + ry * 0.54);
-        c.quadraticCurveTo(cx + rx * 0.04, cy + ry * 0.88, cx + rx * 0.78, cy + ry * 0.44);
-        c.stroke();
+        strokeSoft(c, function (cc) {
+          cc.beginPath();
+          cc.moveTo(cx - rx * 0.72, cy + ry * 0.54);
+          cc.quadraticCurveTo(cx + rx * 0.04, cy + ry * 0.88, cx + rx * 0.78, cy + ry * 0.44);
+        }, 255, 76, 66, 0.30, Math.max(3, ry * 0.10), 4);
 
-        // Gentle inner rose-red wet sheen pass (soft feathered, zero hard lines)
-        c.filter = "blur(2.6px)";
-        var wetSheen = c.createRadialGradient(eyeX - rx * 0.08, eyeY - ry * 0.12, 0, eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.20);
+        // Gentle inner rose-red wet sheen pass (soft feathered radial gradient, zero ctx.filter)
+        var wetSheen = c.createRadialGradient(eyeX - rx * 0.08, eyeY - ry * 0.12, 0, eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.25);
         wetSheen.addColorStop(0.0, "rgba(255, 92, 82, 0.20)");
+        wetSheen.addColorStop(0.55, "rgba(255, 64, 58, 0.07)");
         wetSheen.addColorStop(1.0, "rgba(0, 0, 0, 0)");
         c.fillStyle = wetSheen;
         c.beginPath();
-        c.ellipse(eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.18, ry * 0.22, -0.22, 0, Math.PI * 2);
+        c.ellipse(eyeX - rx * 0.08, eyeY - ry * 0.12, rx * 0.23, ry * 0.28, -0.22, 0, Math.PI * 2);
         c.fill();
         c.restore();
       }
@@ -3544,44 +3622,26 @@
         // 1 & 2. Cached horror crimson skin base + sculpted brow mound & feathered upper-socket shadow
         ectx.drawImage(baseSkinBuf, 0, 0);
 
-        // 3. Two-pass velvety upper eyelid overhang fold, lower light ridge & under-eye shadow
+        // 3. Soft layered upper eyelid overhang fold, lower light ridge & under-eye shadow (zero ctx.filter)
         var crShiftX = curLidShiftX * rx * 0.045;
         var crShiftY = curLidShiftY * ry * 0.085;
-        ectx.save();
-        ectx.lineCap = "round";
-        ectx.filter = "blur(14px)";
-        ectx.strokeStyle = "rgba(18, 0, 2, 0.46)";
-        ectx.lineWidth = Math.max(16, ry * 0.44);
-        ectx.beginPath();
-        ectx.moveTo(cx - rx * 0.92, cy + ry * 0.14);
-        ectx.bezierCurveTo(cx - rx * 0.54 + crShiftX, cy - ry * 1.50 + crShiftY, cx + rx * 0.52 + crShiftX, cy - ry * 1.56 + crShiftY, cx + rx * 1.12, cy - ry * 0.04);
-        ectx.stroke();
+        strokeSoft(ectx, function (cc) {
+          cc.beginPath();
+          cc.moveTo(cx - rx * 0.92, cy + ry * 0.14);
+          cc.bezierCurveTo(cx - rx * 0.54 + crShiftX, cy - ry * 1.50 + crShiftY, cx + rx * 0.52 + crShiftX, cy - ry * 1.56 + crShiftY, cx + rx * 1.12, cy - ry * 0.04);
+        }, 20, 0, 2, 0.72, Math.max(11, ry * 0.30), 6);
 
-        ectx.filter = "blur(6px)";
-        ectx.strokeStyle = "rgba(20, 0, 2, 0.78)";
-        ectx.lineWidth = Math.max(9, ry * 0.25);
-        ectx.beginPath();
-        ectx.moveTo(cx - rx * 0.92, cy + ry * 0.14);
-        ectx.bezierCurveTo(cx - rx * 0.54 + crShiftX, cy - ry * 1.50 + crShiftY, cx + rx * 0.52 + crShiftX, cy - ry * 1.56 + crShiftY, cx + rx * 1.12, cy - ry * 0.04);
-        ectx.stroke();
+        strokeSoft(ectx, function (cc) {
+          cc.beginPath();
+          cc.moveTo(cx - rx * 0.74, cy + ry * 0.96);
+          cc.quadraticCurveTo(cx + rx * 0.04, cy + ry * 1.26 + crShiftY * 0.35, cx + rx * 0.84, cy + ry * 0.70);
+        }, 255, 58, 48, 0.24, Math.max(6, ry * 0.17), 4);
 
-        // Subtle warm crimson highlight along lower eyelid skin ridge
-        ectx.filter = "blur(7px)";
-        ectx.strokeStyle = "rgba(255, 58, 48, 0.22)";
-        ectx.lineWidth = Math.max(6, ry * 0.16);
-        ectx.beginPath();
-        ectx.moveTo(cx - rx * 0.74, cy + ry * 0.96);
-        ectx.quadraticCurveTo(cx + rx * 0.04, cy + ry * 1.26 + crShiftY * 0.35, cx + rx * 0.84, cy + ry * 0.70);
-        ectx.stroke();
-
-        ectx.filter = "blur(10px)";
-        ectx.strokeStyle = "rgba(32, 0, 2, 0.44)";
-        ectx.lineWidth = Math.max(8, ry * 0.22);
-        ectx.beginPath();
-        ectx.moveTo(cx - rx * 0.80, cy + ry * 1.18);
-        ectx.quadraticCurveTo(cx + rx * 0.06, cy + ry * 1.54, cx + rx * 0.94, cy + ry * 0.88);
-        ectx.stroke();
-        ectx.restore();
+        strokeSoft(ectx, function (cc) {
+          cc.beginPath();
+          cc.moveTo(cx - rx * 0.80, cy + ry * 1.18);
+          cc.quadraticCurveTo(cx + rx * 0.06, cy + ry * 1.54, cx + rx * 0.94, cy + ry * 0.88);
+        }, 32, 0, 2, 0.42, Math.max(8, ry * 0.24), 4);
 
         // 4. Clipped eyeball interior
         ectx.save();
@@ -3597,19 +3657,20 @@
         ectx.fillStyle = scG;
         ectx.fillRect(cx - rx * 1.18, cy - ry * 1.4, rx * 2.36, ry * 2.8);
 
-        // Delicate organic capillaries
+        // Delicate organic capillaries (high-quality smoothing, zero ctx.filter)
         ectx.save();
         ectx.globalCompositeOperation = "multiply";
         ectx.globalAlpha = 0.38 + beat * 0.16;
-        ectx.filter = "blur(0.75px)";
+        ectx.imageSmoothingEnabled = true;
+        ectx.imageSmoothingQuality = "high";
         ectx.drawImage(veinCanvas, cx - rx * 1.06 + lookX * rx * 0.14, cy - ry * 1.15 + lookY * ry * 0.12, rx * 2.12, ry * 2.30);
         ectx.restore();
 
-        // Anatomical metaball irises & obsidian pupils (crisper HD upscaling, isotropic round proportions)
+        // Anatomical metaball irises & obsidian pupils (high-quality smoothing, zero ctx.filter)
         renderMetaballs(curDepth, beat, lookX, lookY, nearFactor, t);
         ectx.save();
         ectx.imageSmoothingEnabled = true;
-        ectx.filter = "blur(0.45px)";
+        ectx.imageSmoothingQuality = "high";
         var mbDrawW = rx * 1.88;
         var mbDrawH = mbDrawW * (MB_H / MB_W);
         ectx.drawImage(mbCanvas, cx - mbDrawW * 0.5, cy + ry * 0.06 - mbDrawH * 0.5, mbDrawW, mbDrawH);
@@ -3635,14 +3696,10 @@
         drawCornea(ectx, cx, cy, rx, ry, lookX, lookY, curDepth, beat, t);
         ectx.restore();
 
-        // 5. Softer photographic dark lash-line rim
-        ectx.save();
-        ectx.filter = "blur(4.8px)";
-        traceHumanEye(ectx, cx, cy, rx, ry, curLidShiftX, curLidShiftY);
-        ectx.strokeStyle = "rgba(14, 0, 1, 0.86)";
-        ectx.lineWidth = Math.max(8, ry * 0.20);
-        ectx.stroke();
-        ectx.restore();
+        // 5. Soft layered dark lash-line rim (zero ctx.filter)
+        strokeSoft(ectx, function (cc) {
+          traceHumanEye(cc, cx, cy, rx, ry, curLidShiftX, curLidShiftY);
+        }, 14, 0, 1, 0.84, Math.max(7.5, ry * 0.19), 5);
 
         // 6. Subtle analog film grain
         if (grainPattern) {
