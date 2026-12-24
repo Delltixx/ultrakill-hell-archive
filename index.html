@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-level-art-v1">
+  <link rel="stylesheet" href="layer.css?v=20261224-prime-portraits">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -414,6 +414,28 @@
       "5-3": "5-3_Ship_of_Fools.png", "5-4": "5-4_Leviathan.png",
       "5-S": "5-S_I_Only_Say_Morning.png", "6-1": "6-1_Cry_for_the_Weeper.webp",
       "6-2": "6-2_Aesthetics_of_Hate.webp", "P-2": "P-2_Wait_of_the_World.png"
+    };
+    var levelEntities = {
+      "P-1": {
+        image: "Minos_Prime_8K_Render.webp",
+        tag: copy("PRIME SOUL", "ДУША ПРАЙМА", "ДУША ПРАЙМА", "DUSZA PRIME"),
+        classification: "CLASS // PRIME",
+        name: "MINOS PRIME",
+        role: copy("FORMER JUDGE OF HELL", "БЫВШИЙ СУДЬЯ АДА", "КОЛИШНІЙ СУДДЯ ПЕКЛА", "BYŁY SĘDZIA PIEKŁA"),
+        quote: "JUDGEMENT!",
+        accent: "#8be4ff",
+        glow: "rgba(120, 215, 255, 0.44)"
+      },
+      "P-2": {
+        image: "SisyphusPrime8K.webp",
+        tag: copy("PRIME SOUL", "ДУША ПРАЙМА", "ДУША ПРАЙМА", "DUSZA PRIME"),
+        classification: "CLASS // PRIME",
+        name: "SISYPHUS PRIME",
+        role: copy("INSURRECTIONIST KING", "КОРОЛЬ ВОССТАНИЯ", "КОРОЛЬ ПОВСТАННЯ", "KRÓL POWSTANIA"),
+        quote: "DESTROY!",
+        accent: "#ffba38",
+        glow: "rgba(255, 178, 42, 0.46)"
+      }
     };
     var layerBanners = {
       prelude: "0-5-is-surprisingly-important-narrative-wise-v0-e87973t3t0jf1.webp",
@@ -1653,12 +1675,35 @@
       var artFrame = record.image
         ? '<div class="level-file__frame"><img class="level-file__image" src="' + safe(record.image) + '" alt="' + safe(record.code + " " + recordTitle) + '" decoding="async"></div>'
         : '<div class="level-file__frame level-file__frame--empty" aria-hidden="true"><span>' + safe(record.code) + '</span></div>';
+      var entity = levelEntities[record.code];
+      var entityMarkup = entity
+        ? '<div class="level-entity" style="--entity-accent:' + safe(entity.accent) + ';--entity-glow:' + safe(entity.glow) + ';">' +
+            '<div class="level-entity__bar" aria-hidden="true">' +
+              '<span class="level-entity__led"></span>' +
+              '<span>' + safe(loc(entity.tag)) + '</span>' +
+              '<span class="level-entity__class">' + safe(entity.classification) + '</span>' +
+            '</div>' +
+            '<div class="level-entity__viewport">' +
+              '<img class="level-entity__image" src="' + safe(entity.image) + '" alt="' + safe(entity.name) + '" decoding="async">' +
+            '</div>' +
+            '<div class="level-entity__meta">' +
+              '<div class="level-entity__head">' +
+                '<strong class="level-entity__name">' + safe(entity.name) + '</strong>' +
+                '<span class="level-entity__quote">“' + safe(entity.quote) + '”</span>' +
+              '</div>' +
+              '<span class="level-entity__role">' + safe(loc(entity.role)) + '</span>' +
+            '</div>' +
+          '</div>'
+        : "";
       var artMarkup =
-        '<div class="level-file__art ' + safe(art) + '">' +
-          '<div class="level-file__stage">' +
-            '<div class="level-file__monitor-bar" aria-hidden="true"><span class="level-file__led"></span><span>FEED // ' + safe(record.code) + '</span><span class="level-file__aspect">4:3</span></div>' +
-            artFrame +
-            '<div class="level-file__caption"><span class="level-file__caption-code">' + safe(record.code) + '</span><span class="level-file__caption-label">VISUAL RECORD</span></div>' +
+        '<div class="level-file__art ' + safe(art) + (entity ? ' has-entity' : '') + '">' +
+          '<div class="level-file__sidebar">' +
+            '<div class="level-file__stage">' +
+              '<div class="level-file__monitor-bar" aria-hidden="true"><span class="level-file__led"></span><span>FEED // ' + safe(record.code) + '</span><span class="level-file__aspect">4:3</span></div>' +
+              artFrame +
+              '<div class="level-file__caption"><span class="level-file__caption-code">' + safe(record.code) + '</span><span class="level-file__caption-label">VISUAL RECORD</span></div>' +
+            '</div>' +
+            entityMarkup +
           '</div>' +
         '</div>';
       var songs = record.songs.length
