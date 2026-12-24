@@ -88,7 +88,7 @@ html::after {
 
 /* Faint CRT scanlines, fine grain, a slow scan beam, and a soft vignette. */
 body::after {
-    z-index: 2;
+    z-index: 30;
     opacity: 1;
     background-color: #010102;
     background-image:
@@ -1612,7 +1612,7 @@ body.is-booted::after {
 .boot-splash {
     position: fixed;
     inset: 0;
-    z-index: 3;
+    z-index: 31;
     display: grid;
     place-items: center;
     pointer-events: none;
@@ -2264,7 +2264,8 @@ body.is-booted::after {
 
     .site-header,
     .site-main,
-    .site-footer {
+    .site-footer,
+    .hell-atmosphere {
         animation: none;
     }
 
@@ -4042,14 +4043,21 @@ body.is-boot-waiting::after,
 body.is-boot-waiting .boot-splash::before,
 body.is-boot-waiting .site-header,
 body.is-boot-waiting .site-main,
-body.is-boot-waiting .site-footer {
+body.is-boot-waiting .site-footer,
+body.is-boot-waiting .hell-atmosphere {
     animation: none !important;
 }
 
 body.is-boot-waiting .site-header,
 body.is-boot-waiting .site-main,
-body.is-boot-waiting .site-footer {
+body.is-boot-waiting .site-footer,
+body.is-boot-waiting .hell-atmosphere {
     opacity: 0;
+}
+
+body:not(.is-booted) .depth-rail {
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 .boot-gate {
@@ -4120,6 +4128,7 @@ body.is-boot-waiting .site-footer {
     width: 100%;
     height: 100%;
     pointer-events: none;
+    animation: archive-reveal 380ms ease-out 5.9s both;
 }
 
 .depth-rail {
