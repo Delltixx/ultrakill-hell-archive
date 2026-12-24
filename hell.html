@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="VCR_OSD_MONO_1.001.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="layer.css?v=20261224-intro-fix">
+  <link rel="stylesheet" href="layer.css?v=20261224-intro-smooth">
   <title>ULTRAKILL // HELL ARCHIVE</title>
 </head>
 <body>
@@ -2896,6 +2896,7 @@
     }());
 
     var refreshDepthRail = function () {};
+    var startLivingAtmosphere = null;
     (function initLivingDescent() {
       var canvas = document.getElementById("hellAtmosphere");
       var rail = document.getElementById("depthRail");
@@ -3034,10 +3035,13 @@
       refreshDepthRail();
       window.addEventListener("scroll", updateRailVisibility, { passive: true });
 
-      // ---- Approved Photographic Metaball Eye of Hell Engine ----
-      if (!canvas || reduced) return;
-      var ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      // ---- Approved Photographic Metaball Eye of Hell Engine (deferred until boot intro finishes) ----
+      var eyeEngineStarted = false;
+      startLivingAtmosphere = function () {
+        if (eyeEngineStarted || !canvas || reduced) return;
+        eyeEngineStarted = true;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
 
       var cw = window.innerWidth || 1280;
       var ch = window.innerHeight || 720;
@@ -3073,6 +3077,54 @@
       eyeBuf.width = EYE_W;
       eyeBuf.height = EYE_H;
       var ectx = eyeBuf.getContext("2d");
+
+      // Pre-rendered static orbital skin + blur(26px) brow/socket/cheek shadow (eliminates per-frame heavy blur)
+      var baseSkinBuf = document.createElement("canvas");
+      baseSkinBuf.width = EYE_W;
+      baseSkinBuf.height = EYE_H;
+      (function buildBaseSkinBuf() {
+        var bctx = baseSkinBuf.getContext("2d");
+        if (!bctx) return;
+        var bcx = EYE_W * 0.49;
+        var bcy = EYE_H * 0.52;
+        var brx = 216;
+        var bry = brx * 0.285;
+
+        var baseGrad = bctx.createRadialGradient(bcx, bcy - bry * 0.9, brx * 0.16, bcx, bcy, EYE_W * 0.62);
+        baseGrad.addColorStop(0.0, "#e60509");
+        baseGrad.addColorStop(0.32, "#8f0004");
+        baseGrad.addColorStop(0.64, "#300003");
+        baseGrad.addColorStop(1.0, "#050001");
+        bctx.fillStyle = baseGrad;
+        bctx.fillRect(0, 0, EYE_W, EYE_H);
+
+        bctx.save();
+        bctx.filter = "blur(26px)";
+        var browG = bctx.createRadialGradient(bcx + brx * 0.04, bcy - bry * 2.25, brx * 0.12, bcx, bcy - bry * 2.0, brx * 1.32);
+        browG.addColorStop(0.0, "rgba(255, 42, 36, 0.72)");
+        browG.addColorStop(0.55, "rgba(205, 8, 12, 0.34)");
+        browG.addColorStop(1.0, "rgba(255, 0, 0, 0)");
+        bctx.fillStyle = browG;
+        bctx.beginPath();
+        bctx.ellipse(bcx, bcy - bry * 2.05, brx * 1.3, bry * 1.55, -0.04, 0, Math.PI * 2);
+        bctx.fill();
+
+        var sockY = bcy - bry * 0.14;
+        var sockG = bctx.createRadialGradient(bcx, sockY, brx * 0.24, bcx, sockY, brx * 1.38);
+        sockG.addColorStop(0.0, "rgba(18, 0, 2, 0.80)");
+        sockG.addColorStop(0.55, "rgba(18, 0, 2, 0.42)");
+        sockG.addColorStop(1.0, "rgba(18, 0, 2, 0)");
+        bctx.fillStyle = sockG;
+        bctx.beginPath();
+        bctx.ellipse(bcx, sockY, brx * 1.26, bry * 1.48, 0, 0, Math.PI * 2);
+        bctx.fill();
+
+        bctx.fillStyle = "rgba(10, 0, 2, 0.72)";
+        bctx.beginPath();
+        bctx.ellipse(bcx + brx * 1.15, bcy + bry * 1.55, brx * 0.78, bry * 2.2, 0.35, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.restore();
+      }());
 
       // Higher-res offscreen 2D metaball scalar field canvas
       var MB_W = 260;
@@ -3489,42 +3541,8 @@
         ectx.filter = "none";
         ectx.clearRect(0, 0, EYE_W, EYE_H);
 
-        // 1. Horror crimson skin base
-        var baseGrad = ectx.createRadialGradient(cx, cy - ry * 0.9, rx * 0.16, cx, cy, EYE_W * 0.62);
-        baseGrad.addColorStop(0.0, "#e60509");
-        baseGrad.addColorStop(0.32, "#8f0004");
-        baseGrad.addColorStop(0.64, "#300003");
-        baseGrad.addColorStop(1.0, "#050001");
-        ectx.fillStyle = baseGrad;
-        ectx.fillRect(0, 0, EYE_W, EYE_H);
-
-        // 2. Sculpted brow mound & feathered upper-socket shadow
-        ectx.save();
-        ectx.filter = "blur(26px)";
-        var browG = ectx.createRadialGradient(cx + rx * 0.04, cy - ry * 2.25, rx * 0.12, cx, cy - ry * 2.0, rx * 1.32);
-        browG.addColorStop(0.0, "rgba(255, 42, 36, 0.72)");
-        browG.addColorStop(0.55, "rgba(205, 8, 12, 0.34)");
-        browG.addColorStop(1.0, "rgba(255, 0, 0, 0)");
-        ectx.fillStyle = browG;
-        ectx.beginPath();
-        ectx.ellipse(cx, cy - ry * 2.05, rx * 1.3, ry * 1.55, -0.04, 0, Math.PI * 2);
-        ectx.fill();
-
-        var sockY = cy - ry * 0.14;
-        var sockG = ectx.createRadialGradient(cx, sockY, rx * 0.24, cx, sockY, rx * 1.38);
-        sockG.addColorStop(0.0, "rgba(18, 0, 2, 0.80)");
-        sockG.addColorStop(0.55, "rgba(18, 0, 2, 0.42)");
-        sockG.addColorStop(1.0, "rgba(18, 0, 2, 0)");
-        ectx.fillStyle = sockG;
-        ectx.beginPath();
-        ectx.ellipse(cx, sockY, rx * 1.26, ry * 1.48, 0, 0, Math.PI * 2);
-        ectx.fill();
-
-        ectx.fillStyle = "rgba(10, 0, 2, 0.72)";
-        ectx.beginPath();
-        ectx.ellipse(cx + rx * 1.15, cy + ry * 1.55, rx * 0.78, ry * 2.2, 0.35, 0, Math.PI * 2);
-        ectx.fill();
-        ectx.restore();
+        // 1 & 2. Cached horror crimson skin base + sculpted brow mound & feathered upper-socket shadow
+        ectx.drawImage(baseSkinBuf, 0, 0);
 
         // 3. Two-pass velvety upper eyelid overhang fold, lower light ridge & under-eye shadow
         var crShiftX = curLidShiftX * rx * 0.045;
@@ -3661,7 +3679,7 @@
 
       function drawAtmosphere(now) {
         raf = 0;
-        if (document.hidden || (reader && reader.open) || (v1Terminal && v1Terminal.open) || (testamentModal && testamentModal.open)) {
+        if (!document.body.classList.contains("is-booted") || document.hidden || (reader && reader.open) || (v1Terminal && v1Terminal.open) || (testamentModal && testamentModal.open)) {
           return;
         }
         var dt = Math.min(0.05, Math.max(0.001, ((now || performance.now()) - lastNow) / 1000));
@@ -3755,7 +3773,7 @@
       }
 
       function resumeAtmosphere() {
-        if (!raf && !document.hidden && !(reader && reader.open) && !(v1Terminal && v1Terminal.open) && !(testamentModal && testamentModal.open)) {
+        if (!raf && document.body.classList.contains("is-booted") && !document.hidden && !(reader && reader.open) && !(v1Terminal && v1Terminal.open) && !(testamentModal && testamentModal.open)) {
           lastNow = performance.now();
           raf = requestAnimationFrame(drawAtmosphere);
         }
@@ -3778,6 +3796,7 @@
         testamentModal.addEventListener("close", resumeAtmosphere);
       }
       resumeAtmosphere();
+      };
     }());
 
     var bootSplash = document.querySelector(".boot-splash");
@@ -3785,6 +3804,7 @@
       if (document.body.classList.contains("is-booted")) return;
       document.body.classList.add("is-booted");
       if (bootSplash && bootSplash.parentNode) bootSplash.parentNode.removeChild(bootSplash);
+      if (startLivingAtmosphere) startLivingAtmosphere();
     }
     function scheduleFinishBoot() {
       if (bootTimer) window.clearTimeout(bootTimer);
