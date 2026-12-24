@@ -725,6 +725,12 @@ body.is-booted::after {
     filter: contrast(1.04) saturate(1.06);
 }
 
+.level-entity__image--bust {
+    padding: 0;
+    object-fit: contain;
+    object-position: bottom center;
+}
+
 .level-entity__meta {
     display: grid;
     gap: 4px;
